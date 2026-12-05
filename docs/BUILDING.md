@@ -44,6 +44,7 @@
 
 ## GitHub Actions CI & Releases
 
-- **Continuous Integration (`.github/workflows/android.yml`)**: Runs on every push and PR to `main`, executing all tests, lint checks, and `assembleDebug`, and uploads `starclient-debug`.
-- **Automated Releases (`.github/workflows/release.yml`)**: Triggered on tags matching `v*` (e.g., `v1.0.0`) or manually via `workflow_dispatch`.
-  - **Custom Release Signing (Optional)**: Configure repository secrets `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, and `RELEASE_KEY_PASSWORD` to sign release APKs with your production keystore. When no release keystore is provided, `app/build.gradle.kts` falls back to debug signing so community release builds remain installable out of the box.
+- **Continuous Integration (`.github/workflows/android.yml`)**: Runs on every push and PR to `main`, executing unit tests, lint checks, and `assembleDebug`, and uploads `starclient-debug`.
+- **Automated Releases (`.github/workflows/release.yml`)**: Triggered on tags matching `v*` (e.g., `v1.0.7`) or manually via `workflow_dispatch`.
+  - **Required Production Release Signing in CI**: Configure repository secrets `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, and `RELEASE_KEY_PASSWORD`. The release workflow verifies `RELEASE_KEYSTORE_BASE64` is present and refuses to publish a release signed with an ephemeral debug keystore so app updates install cleanly in place. *(For local developer builds without a keystore, `app/build.gradle.kts` retains a debug-signing fallback for `:app:assembleRelease`.)*
+  - **Published Assets & Changelogs**: Produces ABI-split and universal APKs named `StarClient-<tag>-arm64-v8a.apk`, `StarClient-<tag>-armeabi-v7a.apk`, `StarClient-<tag>-x86_64.apk`, `StarClient-<tag>-x86.apk`, and `StarClient-<tag>-universal.apk`, verifies `apksigner` certificates, and automatically extracts that version's release notes from [CHANGELOG.md](../CHANGELOG.md) alongside the signer SHA-256 digest.

@@ -36,8 +36,9 @@ flowchart LR
 
 ## Playback & Audio Routing
 
-- `OpusAudioPlayer` decodes `OPUS_VOICE` and `OPUS_MUSIC` streams per speaker via `NativeOpusDecoder`, maintains per-speaker jitter buffers with packet-loss concealment (PLC), and mixes PCM using `ParticipantGainMixer` (0–200% gain and local mute keyed by TeamSpeak `uniqueIdentifier`).
-- `AudioDeviceRouter` tracks `AudioManager` communication devices (`SYSTEM`, `SPEAKER`, `EARPIECE`, `WIRED`, `BLUETOOTH`, `USB`) and automatically falls back when a Bluetooth or wired device disconnects.
+- `OpusAudioPlayer` decodes `OPUS_VOICE` and `OPUS_MUSIC` streams per speaker via `NativeOpusDecoder`, maintains per-speaker jitter buffers with packet-loss concealment (PLC), configures `AudioTrack` with `AudioAttributes.USAGE_VOICE_COMMUNICATION` / `CONTENT_TYPE_SPEECH`, and mixes PCM using `ParticipantGainMixer` (0–200% gain and local mute keyed by TeamSpeak `uniqueIdentifier`).
+- `AudioDeviceRouter` tracks `AudioManager` communication devices (`SYSTEM`, `SPEAKER`, `EARPIECE`, `WIRED`, `BLUETOOTH`, `USB`) and automatically falls back when a Bluetooth or wired device disconnects. Whenever the user changes output route, `TeamSpeakService` applies `preferredOutputDevice()` to `OpusAudioPlayer.setPreferredDevice(...)` and `preferredInputDevice()` to `OpusMicrophoneCapture.setPreferredDevice(...)` (clearing cleanly to `null` for `SYSTEM`), ensuring switching away from Bluetooth SCO/LE/A2DP to Speaker or Earpiece takes effect immediately across Android API levels.
+- `SpeakerActivityTracker` inspects incoming decoded voice frames with a short hold window so active talkers glow consistently in both `ChannelsTab` and the floating voice overlay even on TeaSpeak or servers that do not toggle talk flags reliably.
 
 ---
 
