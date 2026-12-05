@@ -52,8 +52,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -64,7 +66,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -117,7 +118,6 @@ fun SettingsScreen(
 ) {
     val starColors = LocalStarColors.current
     val clipboard = LocalClipboardManager.current
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     var showLanguageDialog by remember { mutableStateOf(false) }
@@ -130,6 +130,16 @@ fun SettingsScreen(
     var showRegenerateConfirm by remember { mutableStateOf(false) }
     var showImportBookmarksDialog by remember { mutableStateOf(false) }
     var showAboutLicensesDialog by remember { mutableStateOf(false) }
+    var importedFeedbackId by remember { mutableIntStateOf(0) }
+    var importedBookmarksCount by remember { mutableStateOf<Int?>(null) }
+
+    importedBookmarksCount?.let { count ->
+        val feedbackMessage = stringResource(R.string.settings_bookmarks_imported, count)
+        LaunchedEffect(importedFeedbackId) {
+            onShowFeedback(feedbackMessage)
+            importedBookmarksCount = null
+        }
+    }
 
     val currentLanguage = remember { LocaleManager.currentLanguage() }
     val copiedText = stringResource(R.string.action_copied)
@@ -793,7 +803,8 @@ fun SettingsScreen(
                     scope.launch {
                         val count = onImportBookmarks(json)
                         showImportBookmarksDialog = false
-                        onShowFeedback(context.getString(R.string.settings_bookmarks_imported, count))
+                        importedFeedbackId += 1
+                        importedBookmarksCount = count
                     }
                 }) { Text(stringResource(R.string.action_confirm)) }
             },
