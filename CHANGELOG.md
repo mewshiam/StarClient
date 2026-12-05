@@ -2,6 +2,12 @@
 
 All notable changes to **StarClient** are documented in this file.
 
+## [1.0.4] - 2026-12-05
+
+### Fixed
+- **Bluetooth Output Route Switching**: Switched `OpusAudioPlayer` from `USAGE_MEDIA` to `USAGE_VOICE_COMMUNICATION` so `AudioManager.setCommunicationDevice(...)` (Android 12+) and `isSpeakerphoneOn` / Bluetooth SCO controls actually reroute incoming voice away from Bluetooth when selecting Speaker, Earpiece, Wired, USB, or System Auto.
+- **Explicit Preferred Output & Input Routing**: Removed the Android 12+ bypass in `AudioDeviceRouter.preferredOutputDevice()` / `preferredInputDevice()` so `AudioTrack` and `AudioRecord` explicitly bind to the chosen route (or clear back to `null` for System Auto), surfaced route errors in `VoiceControlDock`, and replaced leftover Portuguese route strings with clean English defaults.
+
 ## [1.0.3] - 2026-12-05
 
 ### Fixed

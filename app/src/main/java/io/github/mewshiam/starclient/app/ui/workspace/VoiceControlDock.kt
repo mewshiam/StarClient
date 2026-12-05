@@ -247,7 +247,7 @@ fun VoiceControlDock(
                 }
             }
 
-            state.microphoneError?.let { err ->
+            (state.microphoneError ?: state.audioRouting.error)?.let { err ->
                 Text(
                     text = err,
                     style = MaterialTheme.typography.labelSmall,

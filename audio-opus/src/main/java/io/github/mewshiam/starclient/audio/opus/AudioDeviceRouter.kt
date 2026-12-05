@@ -56,7 +56,7 @@ class AudioDeviceRouter(
         if (routes.none { it.id == routeId }) {
             publishState(
                 routes = routes,
-                error = "Dispositivo de áudio indisponível",
+                error = "Selected audio device is unavailable",
             )
             return
         }
@@ -64,11 +64,11 @@ class AudioDeviceRouter(
         val output = outputDevice(routeId)
         val switched = runCatching { applySystemRoute(output) }
             .getOrElse { error ->
-                publishState(routes, "Falha ao trocar de dispositivo de áudio: ${error.message ?: error.javaClass.simpleName}")
+                publishState(routes, "Failed to switch audio device: ${error.message ?: error.javaClass.simpleName}")
                 return
             }
         if (!switched) {
-            publishState(routes, "O sistema recusou a troca para este dispositivo de áudio")
+            publishState(routes, "System rejected switching to this audio device")
             return
         }
 
@@ -76,13 +76,10 @@ class AudioDeviceRouter(
         publishState(routes, error = null)
     }
 
-    fun preferredOutputDevice(): AudioDeviceInfo? {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return null
-        return outputDevice(selectedRouteId)
-    }
+    fun preferredOutputDevice(): AudioDeviceInfo? =
+        outputDevice(selectedRouteId)
 
     fun preferredInputDevice(): AudioDeviceInfo? {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return null
         val output = outputDevice(selectedRouteId) ?: return null
         val inputs = audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS).toList()
         val preferredTypes = inputTypesFor(output.type)
@@ -138,7 +135,7 @@ class AudioDeviceRouter(
         }
         publishState(
             routes = routes,
-            error = if (routeWasRemoved) "Dispositivo de áudio selecionado desconectado; voltando ao modo automático do sistema" else null,
+            error = if (routeWasRemoved) "Selected audio device disconnected; reverted to system default" else null,
         )
     }
 
@@ -257,13 +254,13 @@ class AudioDeviceRouter(
         }
 
         fun routeLabel(kind: AudioRouteKind): String = when (kind) {
-            AudioRouteKind.SYSTEM -> "Sistema (automático)"
-            AudioRouteKind.EARPIECE -> "Auricular"
-            AudioRouteKind.SPEAKER -> "Alto-falante"
-            AudioRouteKind.WIRED -> "Fone com fio"
-            AudioRouteKind.BLUETOOTH -> "Dispositivo Bluetooth"
-            AudioRouteKind.USB -> "Áudio USB"
-            AudioRouteKind.OTHER -> "Outro dispositivo"
+            AudioRouteKind.SYSTEM -> "System (Auto)"
+            AudioRouteKind.EARPIECE -> "Earpiece"
+            AudioRouteKind.SPEAKER -> "Speaker"
+            AudioRouteKind.WIRED -> "Wired Headset"
+            AudioRouteKind.BLUETOOTH -> "Bluetooth"
+            AudioRouteKind.USB -> "USB Audio"
+            AudioRouteKind.OTHER -> "Other Device"
         }
 
         fun routeOrder(kind: AudioRouteKind): Int = when (kind) {
