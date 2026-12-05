@@ -27,6 +27,7 @@ import com.github.manevolent.ts3j.protocol.packet.PacketBody0Voice
 import com.github.manevolent.ts3j.protocol.packet.PacketBody1VoiceWhisper
 import com.github.manevolent.ts3j.protocol.packet.PacketBody2Command
 import com.github.manevolent.ts3j.protocol.PacketKind
+import com.github.manevolent.ts3j.protocol.socket.client.AbstractTeamspeakClientSocket
 import com.github.manevolent.ts3j.protocol.socket.client.LocalTeamspeakClientSocket
 import java.io.IOException
 import java.net.InetAddress
@@ -38,6 +39,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.roundToInt
 
 class Ts3jSessionClient : Ts3SessionClient {
     private val generation = AtomicLong(0L)
@@ -255,9 +257,20 @@ class Ts3jSessionClient : Ts3SessionClient {
 
     fun sampleDiagnostics(): ConnectionDiagnostics {
         val current = socket?.takeIf { it.isConnected } ?: return ConnectionDiagnostics()
-        val rawPing = runCatching { current.ping.key }.getOrDefault(30_000.0)
-        val pingMs = if (rawPing in 0.0..9999.0) rawPing.toInt() else -1
+        // ts3j stores ping RTT samples in seconds (rttNano / 1_000_000_000.0), while returning
+        // AbstractTeamspeakClientSocket.TIMEOUT (30_000.0) before the first PONG arrives. It also trims
+        // index 4 instead of index 0, leaving getPing().key pinned to the first sample; read the newest
+        // sample at the tail when available and fall back to current.ping.key.
+        val rawPingSeconds = readLatestPingSeconds(current) ?: runCatching { current.ping.key }.getOrNull()
+        val pingMs = rawSecondsToPingMs(rawPingSeconds)
         return ConnectionDiagnostics(pingMs = pingMs, packetLossPercent = 0f)
+    }
+
+    private fun readLatestPingSeconds(current: LocalTeamspeakClientSocket): Double? {
+        val list = runCatching { pingsField?.get(current) as? List<*> }.getOrNull() ?: return null
+        return synchronized(list) {
+            (list.lastOrNull() as? Number)?.toDouble()
+        }
     }
 
     override fun startStream(
@@ -830,5 +843,23 @@ class Ts3jSessionClient : Ts3SessionClient {
         const val REGULAR_CLIENT_TYPE = 0
         val TERMINAL_DISCONNECT_REASONS = setOf(4, 5)
         val EMPTY_AUDIO_FRAME = ByteArray(0)
+        val pingsField = runCatching {
+            AbstractTeamspeakClientSocket::class.java.getDeclaredField("pings").apply {
+                isAccessible = true
+            }
+        }.getOrNull()
     }
+}
+
+private const val MAX_PING_SECONDS = 9.999
+
+internal fun rawSecondsToPingMs(
+    rawSeconds: Double?,
+    noSampleSentinel: Double = AbstractTeamspeakClientSocket.TIMEOUT.toDouble(),
+): Int {
+    if (rawSeconds == null || !rawSeconds.isFinite()) return -1
+    if (rawSeconds < 0.0 || rawSeconds >= noSampleSentinel || rawSeconds > MAX_PING_SECONDS) {
+        return -1
+    }
+    return (rawSeconds * 1000.0).roundToInt().coerceIn(0, 9999)
 }
