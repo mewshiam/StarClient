@@ -100,6 +100,10 @@ fun ConnectedWorkspaceScreen(
     onUnsubscribeChannel: (Int) -> Unit,
     onSubscribeAllChannels: () -> Unit,
     onRequestClientInfo: (Int) -> Unit,
+    onAddServerGroup: (Int, Int) -> Unit,
+    onRemoveServerGroup: (Int, Int) -> Unit,
+    onSetChannelGroup: (Int, Int, Int) -> Unit,
+    onClearRankError: () -> Unit,
     onSendChatMessage: (ChatTarget, Int, String) -> Unit,
     onMarkChatRead: (ChatTarget, Int) -> Unit,
     onPokeClient: (Int, String) -> Unit,
@@ -328,6 +332,10 @@ fun ConnectedWorkspaceScreen(
                     onUnsubscribeChannel = onUnsubscribeChannel,
                     onSubscribeAllChannels = onSubscribeAllChannels,
                     onRequestClientInfo = onRequestClientInfo,
+                    onAddServerGroup = onAddServerGroup,
+                    onRemoveServerGroup = onRemoveServerGroup,
+                    onSetChannelGroup = onSetChannelGroup,
+                    onClearRankError = onClearRankError,
                     onParticipantMutedChange = onParticipantMutedChange,
                     onParticipantVolumeChange = onParticipantVolumeChange,
                     onWatchStream = { clientId, streamId ->
@@ -518,6 +526,10 @@ fun ConnectedWorkspaceScreen(
                     clipboard.setText(AnnotatedString(ownParticipant.uniqueIdentifier))
                     scope.launch { snackbarHostState.showSnackbar(copiedMsg) }
                 },
+                onAddServerGroup = onAddServerGroup,
+                onRemoveServerGroup = onRemoveServerGroup,
+                onSetChannelGroup = onSetChannelGroup,
+                onClearRankError = onClearRankError,
                 onEditNickname = {
                     showProfileSheet = false
                     showNicknameDialog = true

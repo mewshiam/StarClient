@@ -176,6 +176,7 @@ data class Ts3Group(
     val sortId: Int = 0,
     val nameMode: Int = 0,
     val iconId: Long = 0L,
+    val type: Int = 1,
 )
 
 data class Ts3Participant(

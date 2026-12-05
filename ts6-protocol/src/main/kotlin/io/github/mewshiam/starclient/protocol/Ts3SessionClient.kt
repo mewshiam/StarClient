@@ -23,6 +23,9 @@ interface Ts3SessionClient : AutoCloseable {
     fun unsubscribeChannel(channelId: Int) {}
     fun subscribeAllChannels() {}
     fun requestClientInfo(clientId: Int) {}
+    fun addServerGroupClient(serverGroupId: Int, clientDatabaseId: Int) {}
+    fun removeServerGroupClient(serverGroupId: Int, clientDatabaseId: Int) {}
+    fun setClientChannelGroup(channelId: Int, channelGroupId: Int, clientDatabaseId: Int) {}
     fun disconnect(reason: String = "Client disconnected")
     fun sendTextMessage(target: ChatTarget, targetId: Int = 0, message: String) {}
     fun pokeClient(clientId: Int, message: String) {}

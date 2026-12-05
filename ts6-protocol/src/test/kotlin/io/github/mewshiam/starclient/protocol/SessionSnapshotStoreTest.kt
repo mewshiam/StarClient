@@ -69,9 +69,11 @@ class SessionSnapshotStoreTest {
 
         store.setChannelSubscribed(secondChannel.id, false)
         store.removeServerGroupFromDatabaseClient(databaseId = 42, groupId = 5)
+        store.setChannelGroupForDatabaseClient(channelId = firstChannel.id, databaseId = 42, channelGroupId = 6)
         val updated = store.snapshot()
         assertEquals(emptySet<Int>(), updated.subscribedChannelIds)
         assertEquals(false, updated.channels.first { it.id == secondChannel.id }.isSubscribed)
         assertEquals(listOf(3), updated.participants.single().serverGroupIds)
+        assertEquals(6, updated.participants.single().channelGroupId)
     }
 }

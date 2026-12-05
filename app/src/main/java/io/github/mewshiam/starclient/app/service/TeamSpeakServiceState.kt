@@ -61,6 +61,7 @@ data class TeamSpeakServiceState(
     val microphoneError: String? = null,
     val switchingChannelId: Int? = null,
     val channelError: String? = null,
+    val rankError: String? = null,
     val audioRouting: AudioRoutingState = AudioRoutingState.Default,
     val diagnostics: ConnectionDiagnostics = ConnectionDiagnostics(),
     val isAway: Boolean = false,

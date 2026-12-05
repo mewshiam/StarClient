@@ -73,6 +73,15 @@ internal class SessionSnapshotStore {
             }
     }
 
+    fun setChannelGroupForDatabaseClient(channelId: Int, databaseId: Int, channelGroupId: Int) = synchronized(lock) {
+        if (channelId <= 0 || databaseId <= 0 || channelGroupId <= 0) return@synchronized
+        participants.entries
+            .filter { it.value.databaseId == databaseId && it.value.channelId == channelId }
+            .forEach { (id, participant) ->
+                participants[id] = participant.copy(channelGroupId = channelGroupId)
+            }
+    }
+
     fun putParticipant(participant: Ts3Participant) = synchronized(lock) {
         participants[participant.id] = participant
     }

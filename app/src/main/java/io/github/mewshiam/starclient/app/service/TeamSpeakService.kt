@@ -642,6 +642,7 @@ class TeamSpeakService : Service() {
                 status = ConnectionStatus(ConnectionPhase.CONNECTED),
                 switchingChannelId = null,
                 channelError = null,
+                rankError = null,
             )
         }
         if (lastChannel == null) {
@@ -1399,6 +1400,23 @@ class TeamSpeakService : Service() {
         }
     }
 
+    private fun updateRank(block: (Ts3SessionClient) -> Unit) {
+        if (mutableState.value.status.phase != ConnectionPhase.CONNECTED) return
+        mutableState.update { it.copy(rankError = null) }
+        serviceScope.launch {
+            runCatching {
+                sessionMutex.withLock {
+                    val activeSession = session ?: error(getString(R.string.service_not_connected))
+                    block(activeSession)
+                }
+            }.onFailure { error ->
+                mutableState.update { state ->
+                    state.copy(rankError = getString(R.string.service_rank_update_failed, error.conciseMessage()))
+                }
+            }
+        }
+    }
+
     private fun calculateScreenDimensions(maxDimension: Int): Pair<Int, Int> {
         val metrics = resources.displayMetrics
         val rawWidth = metrics.widthPixels
@@ -1818,6 +1836,22 @@ class TeamSpeakService : Service() {
             serviceScope.launch {
                 runCatching { session?.requestClientInfo(clientId) }
             }
+        }
+
+        fun addServerGroup(serverGroupId: Int, clientDatabaseId: Int) {
+            updateRank { it.addServerGroupClient(serverGroupId, clientDatabaseId) }
+        }
+
+        fun removeServerGroup(serverGroupId: Int, clientDatabaseId: Int) {
+            updateRank { it.removeServerGroupClient(serverGroupId, clientDatabaseId) }
+        }
+
+        fun setChannelGroup(channelId: Int, channelGroupId: Int, clientDatabaseId: Int) {
+            updateRank { it.setClientChannelGroup(channelId, channelGroupId, clientDatabaseId) }
+        }
+
+        fun clearRankError() {
+            mutableState.update { it.copy(rankError = null) }
         }
 
         fun sendChatMessage(target: ChatTarget, targetId: Int = 0, message: String) {

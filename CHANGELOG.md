@@ -2,6 +2,14 @@
 
 All notable changes to **StarClient** are documented in this file.
 
+## [1.0.6] - 2026-12-05
+
+### Added
+- **Give & Remove Ranks (Self and Others)**: Added `addServerGroupClient`, `removeServerGroupClient`, and `setClientChannelGroup` across `Ts3SessionClient`, `Ts3jSessionClient`, `TeamSpeakService`, and a searchable **Manage Ranks** dialog in participant/profile sheets to assign or remove server groups (`type == 1`) and channel groups for any user including yourself, with live permission error feedback.
+
+### Fixed
+- **Rounded Corner Border Clipping in Channels**: Set `shape = RoundedCornerShape(10.dp)` explicitly on channel and speaking-participant `Surface` rows in `ChannelsTab` so the active channel's blue border and speaking highlight border no longer clip against rectangular surface corners.
+
 ## [1.0.5] - 2026-12-05
 
 ### Changed
@@ -65,6 +73,7 @@ All notable changes to **StarClient** are documented in this file.
 ### Upstream Foundation
 - Built upon [`astrum-go/astrum-ts6`](https://github.com/astrum-go/astrum-ts6) (`0.9.0-m8` + WebRTC video/screen sharing + neural denoising), [`monet4070/ts3-mobile`](https://github.com/monet4070/ts3-mobile), and [`Manevolent/ts3j`](https://github.com/Manevolent/ts3j).
 
+[1.0.6]: https://github.com/mewshiam/StarClient/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/mewshiam/StarClient/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/mewshiam/StarClient/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/mewshiam/StarClient/compare/v1.0.2...v1.0.3

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FolderOpen
@@ -55,6 +57,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -63,6 +66,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -120,6 +124,10 @@ fun ChannelsTab(
     onUnsubscribeChannel: (Int) -> Unit,
     onSubscribeAllChannels: () -> Unit,
     onRequestClientInfo: (Int) -> Unit,
+    onAddServerGroup: (Int, Int) -> Unit,
+    onRemoveServerGroup: (Int, Int) -> Unit,
+    onSetChannelGroup: (Int, Int, Int) -> Unit,
+    onClearRankError: () -> Unit,
     onParticipantMutedChange: (String, Boolean) -> Unit,
     onParticipantVolumeChange: (String, Int) -> Unit,
     onWatchStream: (Int, String) -> Unit,
@@ -355,6 +363,7 @@ fun ChannelsTab(
                                     onDoubleClick = { joinAction() },
                                     onLongClick = { actionChannel = channel },
                                 ),
+                            shape = RoundedCornerShape(10.dp),
                             color = if (isCurrent) {
                                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
                             } else {
@@ -472,6 +481,7 @@ fun ChannelsTab(
                                     .padding(start = indentDp)
                                     .clip(RoundedCornerShape(10.dp))
                                     .clickable { selectedParticipant = participant },
+                                shape = RoundedCornerShape(10.dp),
                                 color = if (isSpeaking) {
                                     starColors.voiceActiveContainer.copy(alpha = 0.55f)
                                 } else {
@@ -808,6 +818,10 @@ fun ChannelsTab(
                     clipboard.setText(AnnotatedString(currentParticipant.uniqueIdentifier))
                     onShowFeedback(copiedMsg)
                 },
+                onAddServerGroup = onAddServerGroup,
+                onRemoveServerGroup = onRemoveServerGroup,
+                onSetChannelGroup = onSetChannelGroup,
+                onClearRankError = onClearRankError,
                 onParticipantVolumeChange = { vol -> onParticipantVolumeChange(key, vol) },
                 onParticipantMutedChange = { muted -> onParticipantMutedChange(key, muted) },
                 onOpenDirectMessage = {
@@ -872,6 +886,10 @@ internal fun ParticipantDetailsSheetContent(
     isOwn: Boolean,
     audioSettings: ParticipantAudioSettings,
     onCopyUid: () -> Unit,
+    onAddServerGroup: ((Int, Int) -> Unit)? = null,
+    onRemoveServerGroup: ((Int, Int) -> Unit)? = null,
+    onSetChannelGroup: ((Int, Int, Int) -> Unit)? = null,
+    onClearRankError: (() -> Unit)? = null,
     onParticipantVolumeChange: ((Int) -> Unit)? = null,
     onParticipantMutedChange: ((Boolean) -> Unit)? = null,
     onOpenDirectMessage: (() -> Unit)? = null,
@@ -894,6 +912,7 @@ internal fun ParticipantDetailsSheetContent(
     ) {
         resolveParticipantGroups(participant, state.snapshot)
     }
+    var showManageRanksDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -957,11 +976,38 @@ internal fun ParticipantDetailsSheetContent(
         // Ranks (Server Groups & Channel Group)
         HorizontalDivider(color = starColors.borderSubtle)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = stringResource(R.string.participant_server_groups),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = stringResource(R.string.participant_server_groups),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (onAddServerGroup != null || onRemoveServerGroup != null || onSetChannelGroup != null) {
+                    TextButton(
+                        onClick = {
+                            onClearRankError?.invoke()
+                            showManageRanksDialog = true
+                        },
+                        enabled = participant.databaseId > 0,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Edit,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(R.string.participant_manage_ranks),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+            }
             val displayServerGroups = serverGroups.mapNotNull { it.name.takeIf(String::isNotBlank) }
                 .ifEmpty { participant.serverGroupIds.map { "#$it" } }
             if (displayServerGroups.isEmpty()) {
@@ -1220,6 +1266,218 @@ internal fun ParticipantDetailsSheetContent(
         }
         Spacer(Modifier.height(14.dp))
     }
+
+    if (showManageRanksDialog) {
+        var rankFilter by remember { mutableStateOf("") }
+        val assignableServerGroups = remember(state.snapshot.serverGroups) {
+            assignableGroups(state.snapshot.serverGroups)
+        }
+        val assignableChannelGroups = remember(state.snapshot.channelGroups) {
+            assignableGroups(state.snapshot.channelGroups)
+        }
+        val filterLower = rankFilter.trim().lowercase()
+        val filteredServerGroups = remember(assignableServerGroups, filterLower) {
+            if (filterLower.isEmpty()) {
+                assignableServerGroups
+            } else {
+                assignableServerGroups.filter {
+                    it.name.lowercase().contains(filterLower) || it.id.toString().contains(filterLower)
+                }
+            }
+        }
+        val filteredChannelGroups = remember(assignableChannelGroups, filterLower) {
+            if (filterLower.isEmpty()) {
+                assignableChannelGroups
+            } else {
+                assignableChannelGroups.filter {
+                    it.name.lowercase().contains(filterLower) || it.id.toString().contains(filterLower)
+                }
+            }
+        }
+
+        AlertDialog(
+            onDismissRequest = {
+                onClearRankError?.invoke()
+                showManageRanksDialog = false
+            },
+            containerColor = starColors.panel,
+            title = {
+                Text(
+                    text = stringResource(R.string.ranks_dialog_title, participant.nickname),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (participant.databaseId <= 0) {
+                        Text(
+                            text = stringResource(R.string.ranks_unavailable_dbid),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    } else {
+                        state.rankError?.let { err ->
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = err,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                )
+                            }
+                        }
+
+                        OutlinedTextField(
+                            value = rankFilter,
+                            onValueChange = { rankFilter = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            shape = RoundedCornerShape(10.dp),
+                            placeholder = {
+                                Text(
+                                    text = stringResource(R.string.ranks_search_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(16.dp))
+                            },
+                            trailingIcon = {
+                                if (rankFilter.isNotEmpty()) {
+                                    IconButton(onClick = { rankFilter = "" }, modifier = Modifier.size(24.dp)) {
+                                        Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(14.dp))
+                                    }
+                                }
+                            },
+                        )
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 320.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            if (filteredServerGroups.isNotEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.ranks_server_section),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(vertical = 4.dp),
+                                )
+                                filteredServerGroups.forEach { group ->
+                                    val hasGroup = group.id in participant.serverGroupIds
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .clickable {
+                                                if (hasGroup) {
+                                                    onRemoveServerGroup?.invoke(group.id, participant.databaseId)
+                                                } else {
+                                                    onAddServerGroup?.invoke(group.id, participant.databaseId)
+                                                }
+                                            }
+                                            .padding(horizontal = 4.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Checkbox(
+                                            checked = hasGroup,
+                                            onCheckedChange = { checked ->
+                                                if (checked) {
+                                                    onAddServerGroup?.invoke(group.id, participant.databaseId)
+                                                } else {
+                                                    onRemoveServerGroup?.invoke(group.id, participant.databaseId)
+                                                }
+                                            },
+                                        )
+                                        Text(
+                                            text = group.name.ifBlank { "#${group.id}" },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (filteredChannelGroups.isNotEmpty() && participant.channelId > 0) {
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = stringResource(R.string.ranks_channel_section),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(vertical = 4.dp),
+                                )
+                                filteredChannelGroups.forEach { group ->
+                                    val selected = participant.channelGroupId == group.id
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .clickable {
+                                                onSetChannelGroup?.invoke(
+                                                    participant.channelId,
+                                                    group.id,
+                                                    participant.databaseId,
+                                                )
+                                            }
+                                            .padding(horizontal = 4.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        RadioButton(
+                                            selected = selected,
+                                            onClick = {
+                                                onSetChannelGroup?.invoke(
+                                                    participant.channelId,
+                                                    group.id,
+                                                    participant.databaseId,
+                                                )
+                                            },
+                                        )
+                                        Text(
+                                            text = group.name.ifBlank { "#${group.id}" },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onClearRankError?.invoke()
+                        showManageRanksDialog = false
+                    },
+                ) {
+                    Text(stringResource(R.string.action_close))
+                }
+            },
+        )
+    }
+}
+
+internal fun assignableGroups(groups: Map<Int, Ts3Group>): List<Ts3Group> {
+    val normal = groups.values.filter { it.type == 1 }
+    val candidates = normal.ifEmpty { groups.values.toList() }
+    return candidates.sortedWith(compareBy<Ts3Group> { it.sortId }.thenBy { it.id })
 }
 
 @Composable

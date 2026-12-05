@@ -273,4 +273,11 @@
     <string name="participant_connections">Bağlantılar</string>
     <string name="participant_description">Açıklama</string>
     <string name="participant_speaking">Konuşuyor</string>
+    <string name="service_rank_update_failed">Yetki güncellenemedi: %1$s</string>
+    <string name="participant_manage_ranks">Yetkileri Yönet</string>
+    <string name="ranks_dialog_title">Yetkileri Yönet · %1$s</string>
+    <string name="ranks_search_hint">Yetki ara…</string>
+    <string name="ranks_server_section">Sunucu Grupları</string>
+    <string name="ranks_channel_section">Kanal Grubu</string>
+    <string name="ranks_unavailable_dbid">İstemci veritabanı kimliği kullanılamıyor</string>
 </resources>

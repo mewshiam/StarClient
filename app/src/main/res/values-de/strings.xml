@@ -273,4 +273,11 @@
     <string name="participant_connections">Verbindungen</string>
     <string name="participant_description">Beschreibung</string>
     <string name="participant_speaking">Spricht</string>
+    <string name="service_rank_update_failed">Rang konnte nicht aktualisiert werden: %1$s</string>
+    <string name="participant_manage_ranks">Ränge verwalten</string>
+    <string name="ranks_dialog_title">Ränge verwalten · %1$s</string>
+    <string name="ranks_search_hint">Ränge filtern…</string>
+    <string name="ranks_server_section">Servergruppen</string>
+    <string name="ranks_channel_section">Kanalgruppe</string>
+    <string name="ranks_unavailable_dbid">Client-Datenbank-ID nicht verfügbar</string>
 </resources>

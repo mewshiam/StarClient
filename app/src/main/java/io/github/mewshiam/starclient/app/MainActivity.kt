@@ -199,6 +199,10 @@ class MainActivity : AppCompatActivity() {
                     onUnsubscribeChannel = { channelId -> serviceBinder?.unsubscribeChannel(channelId) },
                     onSubscribeAllChannels = { serviceBinder?.subscribeAllChannels() },
                     onRequestClientInfo = { clientId -> serviceBinder?.requestClientInfo(clientId) },
+                    onAddServerGroup = { groupId, dbId -> serviceBinder?.addServerGroup(groupId, dbId) },
+                    onRemoveServerGroup = { groupId, dbId -> serviceBinder?.removeServerGroup(groupId, dbId) },
+                    onSetChannelGroup = { channelId, groupId, dbId -> serviceBinder?.setChannelGroup(channelId, groupId, dbId) },
+                    onClearRankError = { serviceBinder?.clearRankError() },
                     onSendChatMessage = { target, targetId, msg ->
                         serviceBinder?.sendChatMessage(target, targetId, msg)
                     },

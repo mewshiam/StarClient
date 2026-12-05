@@ -258,6 +258,52 @@ class Ts3jSessionClient(
         }
     }
 
+    override fun addServerGroupClient(serverGroupId: Int, clientDatabaseId: Int) {
+        require(serverGroupId > 0 && clientDatabaseId > 0) {
+            "Invalid server group or client database ID"
+        }
+        val current = requireConnectedClient()
+        try {
+            current.serverGroupAddClient(serverGroupId, clientDatabaseId)
+        } catch (error: Throwable) {
+            if (error.isTransportFailure()) checkConnectionHealth()
+            throw error
+        }
+        snapshotStore.addServerGroupToDatabaseClient(clientDatabaseId, serverGroupId)
+        publishSnapshot(generation.get())
+    }
+
+    override fun removeServerGroupClient(serverGroupId: Int, clientDatabaseId: Int) {
+        require(serverGroupId > 0 && clientDatabaseId > 0) {
+            "Invalid server group or client database ID"
+        }
+        val current = requireConnectedClient()
+        try {
+            current.serverGroupRemoveClient(serverGroupId, clientDatabaseId)
+        } catch (error: Throwable) {
+            if (error.isTransportFailure()) checkConnectionHealth()
+            throw error
+        }
+        snapshotStore.removeServerGroupFromDatabaseClient(clientDatabaseId, serverGroupId)
+        publishSnapshot(generation.get())
+    }
+
+    override fun setClientChannelGroup(channelId: Int, channelGroupId: Int, clientDatabaseId: Int) {
+        require(channelId > 0 && channelGroupId > 0 && clientDatabaseId > 0) {
+            "Invalid channel, group, or client database ID"
+        }
+        val current = requireConnectedClient()
+        executeCheckedCommand(
+            current,
+            "setclientchannelgroup",
+            "cgid" to channelGroupId.toString(),
+            "cid" to channelId.toString(),
+            "cldbid" to clientDatabaseId.toString(),
+        )
+        snapshotStore.setChannelGroupForDatabaseClient(channelId, clientDatabaseId, channelGroupId)
+        publishSnapshot(generation.get())
+    }
+
     private fun executeCheckedCommand(
         client: LocalTeamspeakClientSocket,
         name: String,
@@ -636,6 +682,7 @@ class Ts3jSessionClient(
                     sortId = map.intValue("sortid") ?: 0,
                     nameMode = map.intValue("namemode") ?: 0,
                     iconId = map["iconid"]?.toLongOrNull() ?: 0L,
+                    type = map.intValue("type") ?: 1,
                 ),
             )
             publishSnapshotWhenConnected(client, token)
@@ -652,6 +699,7 @@ class Ts3jSessionClient(
                     sortId = map.intValue("sortid") ?: 0,
                     nameMode = map.intValue("namemode") ?: 0,
                     iconId = map["iconid"]?.toLongOrNull() ?: 0L,
+                    type = map.intValue("type") ?: 1,
                 ),
             )
             publishSnapshotWhenConnected(client, token)

@@ -283,4 +283,11 @@
     <string name="participant_connections">مرات الاتصال</string>
     <string name="participant_description">الوصف</string>
     <string name="participant_speaking">يتحدث</string>
+    <string name="service_rank_update_failed">فشل تحديث الرتبة: %1$s</string>
+    <string name="participant_manage_ranks">إدارة الرتب</string>
+    <string name="ranks_dialog_title">إدارة الرتب · %1$s</string>
+    <string name="ranks_search_hint">تصفية الرتب…</string>
+    <string name="ranks_server_section">مجموعات الخادم</string>
+    <string name="ranks_channel_section">مجموعة القناة</string>
+    <string name="ranks_unavailable_dbid">معرف قاعدة بيانات العميل غير متاح</string>
 </resources>
