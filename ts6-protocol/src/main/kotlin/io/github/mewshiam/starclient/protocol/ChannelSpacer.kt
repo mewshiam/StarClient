@@ -17,29 +17,35 @@ data class ChannelSpacer(
     val text: String,
 )
 
-private val LEADING_SPACER_TAG_REGEX = Regex("""^\[([cr*]?)spacer[^\]]*\]""", RegexOption.IGNORE_CASE)
+private val LEADING_SPACER_TAG_REGEX = Regex("""^\[([cr*]*)spacer([^\]]*)\]""", RegexOption.IGNORE_CASE)
 
 /**
- * Parses standard TeamSpeak `[spacer...]`, `[cspacer...]`, `[rspacer...]`, and `[*spacer...]`
- * channel names (including stacked leading tags such as `[cspacerd][cspacer1]...`).
+ * Parses standard TeamSpeak `[spacer...]`, `[cspacer...]`, `[rspacer...]`, `[*spacer...]`, and
+ * combined-modifier tags such as `[*cspacer3h]...` or stacked tags like `[cspacerd][cspacer1]...`.
  * Returns null for regular channels.
  */
 fun parseChannelSpacer(channelName: String): ChannelSpacer? {
     var rest = channelName
-    var matchedPrefix: String? = null
+    var matchedModifiers: String? = null
 
     while (true) {
         val match = LEADING_SPACER_TAG_REGEX.find(rest) ?: break
-        matchedPrefix = match.groupValues[1].lowercase()
+        matchedModifiers = match.groupValues[1].lowercase()
         rest = rest.substring(match.range.last + 1)
     }
 
-    val prefix = matchedPrefix ?: return null
+    val modifiers = matchedModifiers ?: return null
 
-    val style = when (prefix) {
-        "c" -> if (rest.isBlank()) ChannelSpacerStyle.EMPTY else ChannelSpacerStyle.CENTER
-        "r" -> if (rest.isBlank()) ChannelSpacerStyle.EMPTY else ChannelSpacerStyle.END
-        "*" -> if (rest.isEmpty()) ChannelSpacerStyle.EMPTY else ChannelSpacerStyle.REPEAT
+    val style = when {
+        '*' in modifiers -> when {
+            rest.isEmpty() -> ChannelSpacerStyle.EMPTY
+            rest.isNotBlank() && rest.all { it == '_' || it == '-' } -> ChannelSpacerStyle.SOLID_LINE
+            rest.isNotBlank() && rest.all { it == '.' } -> ChannelSpacerStyle.DOTTED_LINE
+            else -> ChannelSpacerStyle.REPEAT
+        }
+
+        'c' in modifiers -> if (rest.isBlank()) ChannelSpacerStyle.EMPTY else ChannelSpacerStyle.CENTER
+        'r' in modifiers -> if (rest.isBlank()) ChannelSpacerStyle.EMPTY else ChannelSpacerStyle.END
         else -> when (rest.trim()) {
             "---", "___" -> ChannelSpacerStyle.SOLID_LINE
             "..." -> ChannelSpacerStyle.DOTTED_LINE

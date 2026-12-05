@@ -32,6 +32,22 @@ class ChannelSpacerTest {
             parseChannelSpacer("[*spacer3]═"),
         )
         assertEquals(
+            ChannelSpacer(ChannelSpacerStyle.SOLID_LINE, "___"),
+            parseChannelSpacer("[*cspacer3h]___"),
+        )
+        assertEquals(
+            ChannelSpacer(ChannelSpacerStyle.SOLID_LINE, "-"),
+            parseChannelSpacer("[*rspacer1]-"),
+        )
+        assertEquals(
+            ChannelSpacer(ChannelSpacerStyle.DOTTED_LINE, "."),
+            parseChannelSpacer("[*cspacer2]."),
+        )
+        assertEquals(
+            ChannelSpacer(ChannelSpacerStyle.REPEAT, "═━"),
+            parseChannelSpacer("[*cspacer4]═━"),
+        )
+        assertEquals(
             ChannelSpacer(ChannelSpacerStyle.SOLID_LINE, "---"),
             parseChannelSpacer("[spacer1]---"),
         )
