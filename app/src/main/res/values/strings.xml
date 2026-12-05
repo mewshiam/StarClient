@@ -298,4 +298,17 @@
     <string name="ranks_server_section">Server Groups</string>
     <string name="ranks_channel_section">Channel Group</string>
     <string name="ranks_unavailable_dbid">Client database ID unavailable</string>
+    <string name="overlay_toggle_action">Toggle voice overlay</string>
+    <string name="overlay_open_app">Open</string>
+    <string name="overlay_muted_short">MUTED</string>
+    <string name="overlay_deafened_short">DEAF</string>
+    <string name="settings_section_overlay">Floating Voice Overlay</string>
+    <string name="settings_voice_overlay_enable">Enable Voice Overlay</string>
+    <string name="settings_voice_overlay_desc">Show a draggable bubble with live speakers and voice controls over other apps</string>
+    <string name="settings_voice_overlay_permission_hint">Requires Android “Display over other apps” permission</string>
+    <string name="settings_overlay_only_background">Only When App Is in Background</string>
+    <string name="settings_overlay_only_background_desc">Turn off to keep the floating overlay visible even inside StarClient</string>
+    <string name="settings_overlay_ptt_button">Floating PTT Button</string>
+    <string name="settings_overlay_ptt_button_desc">Show a hold-to-talk button next to the bubble in Push-to-Talk mode</string>
+    <string name="settings_overlay_opacity">Overlay Opacity</string>
 </resources>

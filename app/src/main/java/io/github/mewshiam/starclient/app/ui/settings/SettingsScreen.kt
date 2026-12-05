@@ -1,6 +1,7 @@
 package io.github.mewshiam.starclient.app.ui.settings
 
 import android.os.Build
+import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Upload
@@ -66,6 +68,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -108,6 +111,10 @@ fun SettingsScreen(
     onKeepScreenOnChanged: (Boolean) -> Unit,
     onDefaultStreamPresetChanged: (StreamPreset) -> Unit,
     onAutoAcceptViewersDefaultChanged: (Boolean) -> Unit,
+    onVoiceOverlayEnabledChanged: (Boolean) -> Unit,
+    onOverlayOnlyInBackgroundChanged: (Boolean) -> Unit,
+    onOverlayShowPttButtonChanged: (Boolean) -> Unit,
+    onOverlayOpacityChanged: (Float) -> Unit,
     onExportIdentity: suspend () -> String,
     onImportIdentity: suspend (String) -> Boolean,
     onRegenerateIdentity: suspend () -> String,
@@ -118,6 +125,7 @@ fun SettingsScreen(
 ) {
     val starColors = LocalStarColors.current
     val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     var showLanguageDialog by remember { mutableStateOf(false) }
@@ -337,6 +345,75 @@ fun SettingsScreen(
                     checked = preferences.autoAcceptViewersDefault,
                     onCheckedChange = onAutoAcceptViewersDefaultChanged,
                 )
+            }
+        }
+
+        // Discord-style Voice Overlay
+        item {
+            val hasOverlayPermission = Settings.canDrawOverlays(context)
+            SettingsGroupCard(
+                title = stringResource(R.string.settings_section_overlay),
+                icon = Icons.Filled.RecordVoiceOver,
+            ) {
+                SettingsSwitchItem(
+                    title = stringResource(R.string.settings_voice_overlay_enable),
+                    subtitle = stringResource(
+                        if (hasOverlayPermission) {
+                            R.string.settings_voice_overlay_desc
+                        } else {
+                            R.string.settings_voice_overlay_permission_hint
+                        },
+                    ),
+                    checked = preferences.voiceOverlayEnabled && hasOverlayPermission,
+                    onCheckedChange = onVoiceOverlayEnabledChanged,
+                )
+                if (preferences.voiceOverlayEnabled && hasOverlayPermission) {
+                    HorizontalDivider(color = starColors.borderSubtle.copy(alpha = 0.6f))
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.settings_overlay_only_background),
+                        subtitle = stringResource(R.string.settings_overlay_only_background_desc),
+                        checked = preferences.overlayOnlyInBackground,
+                        onCheckedChange = onOverlayOnlyInBackgroundChanged,
+                    )
+                    HorizontalDivider(color = starColors.borderSubtle.copy(alpha = 0.6f))
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.settings_overlay_ptt_button),
+                        subtitle = stringResource(R.string.settings_overlay_ptt_button_desc),
+                        checked = preferences.overlayShowPttButton,
+                        onCheckedChange = onOverlayShowPttButtonChanged,
+                    )
+                    HorizontalDivider(color = starColors.borderSubtle.copy(alpha = 0.6f))
+                    var sliderOpacity by remember(preferences.overlayOpacity) {
+                        mutableFloatStateOf(preferences.overlayOpacity)
+                    }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_overlay_opacity),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                            )
+                            LtrText(
+                                text = "${(sliderOpacity * 100).roundToInt()}%",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        Slider(
+                            value = sliderOpacity,
+                            onValueChange = { sliderOpacity = it },
+                            onValueChangeFinished = { onOverlayOpacityChanged(sliderOpacity) },
+                            valueRange = 0.45f..1.0f,
+                        )
+                    }
+                }
             }
         }
 

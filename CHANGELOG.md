@@ -2,6 +2,15 @@
 
 All notable changes to **StarClient** are documented in this file.
 
+## [1.0.7] - 2026-12-05
+
+### Added
+- **Discord-Style Floating Voice Overlay**: Added a draggable `WindowManager` voice overlay (`VoiceOverlayController` + `OverlayPolicy`) requiring `SYSTEM_ALERT_WINDOW` opt-in from Settings:
+  - Collapsed draggable edge-snapping bubble that pulses green and displays the live active speaker pill when anyone talks, plus drag-to-`×` bottom zone dismissal (auto-resetting on the next background transition or toggle).
+  - Optional floating Hold-to-Talk (`PTT`) button beside the bubble and inside the expanded card when in Push-to-Talk mode.
+  - Expanded floating voice card showing current channel name, live ping/member count, active channel participants with speaking rings, Mute/PTT, Deafen, Audio Output Route switcher, Open App, and Disconnect controls.
+  - Overlay Settings card in `SettingsScreen` with **Only When App Is in Background** (off keeps it visible inside StarClient), **Floating PTT Button**, and **Overlay Opacity** slider, plus a quick toggle button in `ConnectedWorkspaceScreen`.
+
 ## [1.0.6] - 2026-12-05
 
 ### Added
@@ -73,6 +82,7 @@ All notable changes to **StarClient** are documented in this file.
 ### Upstream Foundation
 - Built upon [`astrum-go/astrum-ts6`](https://github.com/astrum-go/astrum-ts6) (`0.9.0-m8` + WebRTC video/screen sharing + neural denoising), [`monet4070/ts3-mobile`](https://github.com/monet4070/ts3-mobile), and [`Manevolent/ts3j`](https://github.com/Manevolent/ts3j).
 
+[1.0.7]: https://github.com/mewshiam/StarClient/compare/v1.0.6...v1.0.7
 [1.0.6]: https://github.com/mewshiam/StarClient/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/mewshiam/StarClient/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/mewshiam/StarClient/compare/v1.0.3...v1.0.4

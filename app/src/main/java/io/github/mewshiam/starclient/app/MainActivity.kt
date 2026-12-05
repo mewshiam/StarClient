@@ -10,9 +10,11 @@ import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.media.projection.MediaProjectionManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
+import android.provider.Settings
 import android.util.Rational
 import android.view.WindowManager
 import androidx.activity.compose.setContent
@@ -50,6 +52,15 @@ class MainActivity : AppCompatActivity() {
     private var pendingCameraPreset: StreamPreset = StreamPreset.BALANCED_720P_30
     private var pendingScreenPreset: StreamPreset = StreamPreset.BALANCED_720P_30
     private var pendingScreenAudio: Boolean = false
+    private var isActivityStarted = false
+
+    private val overlayPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) {
+        val granted = Settings.canDrawOverlays(this)
+        viewModel.setVoiceOverlayEnabled(granted)
+        serviceBinder?.refreshOverlayState()
+    }
 
     private val notificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -92,7 +103,11 @@ class MainActivity : AppCompatActivity() {
 
     private val serviceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-            serviceBinder = binder as? TeamSpeakService.SessionBinder
+            val typed = binder as? TeamSpeakService.SessionBinder
+            serviceBinder = typed
+            typed?.setAppInForeground(isActivityStarted)
+            typed?.setInPip(isInPip)
+            typed?.refreshOverlayState()
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -258,6 +273,11 @@ class MainActivity : AppCompatActivity() {
                         viewModel.setAutoAcceptViewersDefault(enabled)
                         serviceBinder?.setAutoAcceptViewers(enabled)
                     },
+                    onVoiceOverlayEnabledChanged = ::setVoiceOverlayEnabled,
+                    onOverlayOnlyInBackgroundChanged = viewModel::setOverlayOnlyInBackground,
+                    onOverlayShowPttButtonChanged = viewModel::setOverlayShowPttButton,
+                    onOverlayOpacityChanged = viewModel::setOverlayOpacity,
+                    onToggleOverlayVisibility = { serviceBinder?.toggleOverlayVisibility() },
                     onExportIdentity = viewModel::exportIdentity,
                     onImportIdentity = viewModel::importIdentity,
                     onRegenerateIdentity = viewModel::regenerateIdentity,
@@ -282,6 +302,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        isActivityStarted = true
+        serviceBinder?.setAppInForeground(true)
         isBound = bindService(
             Intent(this, TeamSpeakService::class.java),
             serviceConnection,
@@ -296,14 +318,33 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        isActivityStarted = false
         pushToTalkPressed = false
         serviceBinder?.releasePushToTalk()
+        serviceBinder?.setAppInForeground(false)
         if (isBound) {
             unbindService(serviceConnection)
             isBound = false
             serviceBinder = null
         }
         super.onStop()
+    }
+
+    private fun setVoiceOverlayEnabled(enabled: Boolean) {
+        if (!enabled) {
+            viewModel.setVoiceOverlayEnabled(false)
+            return
+        }
+        if (Settings.canDrawOverlays(this)) {
+            viewModel.setVoiceOverlayEnabled(true)
+            serviceBinder?.refreshOverlayState()
+        } else {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:$packageName"),
+            )
+            overlayPermissionLauncher.launch(intent)
+        }
     }
 
     private fun requestConnection(config: ServerConfig) {
@@ -382,6 +423,7 @@ class MainActivity : AppCompatActivity() {
     ) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         isInPip = isInPictureInPictureMode
+        serviceBinder?.setInPip(isInPictureInPictureMode)
     }
 
     override fun onUserLeaveHint() {

@@ -32,10 +32,15 @@ data class UserPreferences(
     val keepScreenOnWhenStreaming: Boolean = true,
     val defaultStreamPreset: StreamPreset = StreamPreset.BALANCED_720P_30,
     val autoAcceptViewersDefault: Boolean = true,
+    val voiceOverlayEnabled: Boolean = false,
+    val overlayOnlyInBackground: Boolean = true,
+    val overlayShowPttButton: Boolean = true,
+    val overlayOpacity: Float = DEFAULT_OVERLAY_OPACITY,
 ) {
     companion object {
         const val DEFAULT_NICKNAME = "StarClient"
         const val DEFAULT_VAD_THRESHOLD = 0.35f
+        const val DEFAULT_OVERLAY_OPACITY = 0.92f
     }
 }
 
@@ -70,6 +75,11 @@ class AppPreferences(private val context: Context) {
                     runCatching { StreamPreset.valueOf(it) }.getOrNull()
                 } ?: StreamPreset.BALANCED_720P_30,
                 autoAcceptViewersDefault = prefs[KEY_AUTO_ACCEPT_VIEWERS] ?: true,
+                voiceOverlayEnabled = prefs[KEY_VOICE_OVERLAY_ENABLED] ?: false,
+                overlayOnlyInBackground = prefs[KEY_OVERLAY_ONLY_BACKGROUND] ?: true,
+                overlayShowPttButton = prefs[KEY_OVERLAY_PTT_BUTTON] ?: true,
+                overlayOpacity = (prefs[KEY_OVERLAY_OPACITY] ?: UserPreferences.DEFAULT_OVERLAY_OPACITY)
+                    .coerceIn(0.45f, 1.0f),
             )
         }
 
@@ -90,6 +100,12 @@ class AppPreferences(private val context: Context) {
     suspend fun setKeepScreenOnWhenStreaming(enabled: Boolean) = edit { it[KEY_KEEP_SCREEN_ON] = enabled }
     suspend fun setDefaultStreamPreset(preset: StreamPreset) = edit { it[KEY_DEFAULT_STREAM_PRESET] = preset.name }
     suspend fun setAutoAcceptViewersDefault(enabled: Boolean) = edit { it[KEY_AUTO_ACCEPT_VIEWERS] = enabled }
+    suspend fun setVoiceOverlayEnabled(enabled: Boolean) = edit { it[KEY_VOICE_OVERLAY_ENABLED] = enabled }
+    suspend fun setOverlayOnlyInBackground(enabled: Boolean) = edit { it[KEY_OVERLAY_ONLY_BACKGROUND] = enabled }
+    suspend fun setOverlayShowPttButton(enabled: Boolean) = edit { it[KEY_OVERLAY_PTT_BUTTON] = enabled }
+    suspend fun setOverlayOpacity(opacity: Float) = edit {
+        it[KEY_OVERLAY_OPACITY] = opacity.coerceIn(0.45f, 1.0f)
+    }
 
     private suspend inline fun edit(
         crossinline block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit,
@@ -111,5 +127,9 @@ class AppPreferences(private val context: Context) {
         val KEY_KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
         val KEY_DEFAULT_STREAM_PRESET = stringPreferencesKey("default_stream_preset")
         val KEY_AUTO_ACCEPT_VIEWERS = booleanPreferencesKey("auto_accept_viewers")
+        val KEY_VOICE_OVERLAY_ENABLED = booleanPreferencesKey("voice_overlay_enabled")
+        val KEY_OVERLAY_ONLY_BACKGROUND = booleanPreferencesKey("overlay_only_background")
+        val KEY_OVERLAY_PTT_BUTTON = booleanPreferencesKey("overlay_ptt_button")
+        val KEY_OVERLAY_OPACITY = floatPreferencesKey("overlay_opacity")
     }
 }

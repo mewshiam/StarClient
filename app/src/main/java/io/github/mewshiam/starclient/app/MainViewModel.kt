@@ -256,6 +256,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setAutoAcceptViewersDefault(enabled: Boolean) = viewModelScope.launch {
         appPreferences.setAutoAcceptViewersDefault(enabled)
     }
+    fun setVoiceOverlayEnabled(enabled: Boolean) = viewModelScope.launch {
+        appPreferences.setVoiceOverlayEnabled(enabled)
+    }
+    fun setOverlayOnlyInBackground(enabled: Boolean) = viewModelScope.launch {
+        appPreferences.setOverlayOnlyInBackground(enabled)
+    }
+    fun setOverlayShowPttButton(enabled: Boolean) = viewModelScope.launch {
+        appPreferences.setOverlayShowPttButton(enabled)
+    }
+    fun setOverlayOpacity(opacity: Float) = viewModelScope.launch {
+        appPreferences.setOverlayOpacity(opacity)
+    }
 
     suspend fun exportIdentity(): String = identityVault.exportMaterial()
 

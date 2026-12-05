@@ -280,4 +280,17 @@
     <string name="ranks_server_section">Groupes serveur</string>
     <string name="ranks_channel_section">Groupe de canal</string>
     <string name="ranks_unavailable_dbid">ID base de données indisponible</string>
+    <string name="overlay_toggle_action">Afficher/masquer l’overlay</string>
+    <string name="overlay_open_app">Ouvrir</string>
+    <string name="overlay_muted_short">MUET</string>
+    <string name="overlay_deafened_short">SOURD</string>
+    <string name="settings_section_overlay">Overlay vocal flottant</string>
+    <string name="settings_voice_overlay_enable">Activer l’overlay vocal</string>
+    <string name="settings_voice_overlay_desc">Affiche une bulle déplaçable avec les intervenants et contrôles par-dessus les apps</string>
+    <string name="settings_voice_overlay_permission_hint">Nécessite l’autorisation Android « Superposer à d’autres applications »</string>
+    <string name="settings_overlay_only_background">Uniquement en arrière-plan</string>
+    <string name="settings_overlay_only_background_desc">Désactivez pour garder l’overlay visible même dans StarClient</string>
+    <string name="settings_overlay_ptt_button">Bouton PTT flottant</string>
+    <string name="settings_overlay_ptt_button_desc">Affiche un bouton Appuyer pour parler à côté de la bulle en mode PTT</string>
+    <string name="settings_overlay_opacity">Opacité de l’overlay</string>
 </resources>

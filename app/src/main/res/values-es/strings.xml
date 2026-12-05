@@ -280,4 +280,17 @@
     <string name="ranks_server_section">Grupos del servidor</string>
     <string name="ranks_channel_section">Grupo del canal</string>
     <string name="ranks_unavailable_dbid">ID de base de datos no disponible</string>
+    <string name="overlay_toggle_action">Alternar overlay de voz</string>
+    <string name="overlay_open_app">Abrir</string>
+    <string name="overlay_muted_short">MUTE</string>
+    <string name="overlay_deafened_short">SORDO</string>
+    <string name="settings_section_overlay">Overlay flotante de voz</string>
+    <string name="settings_voice_overlay_enable">Activar overlay de voz</string>
+    <string name="settings_voice_overlay_desc">Muestra una burbuja arrastrable con hablantes y controles sobre otras apps</string>
+    <string name="settings_voice_overlay_permission_hint">Requiere el permiso de Android «Mostrar sobre otras apps»</string>
+    <string name="settings_overlay_only_background">Solo en segundo plano</string>
+    <string name="settings_overlay_only_background_desc">Desactívalo para mantener el overlay visible también dentro de StarClient</string>
+    <string name="settings_overlay_ptt_button">Botón PTT flotante</string>
+    <string name="settings_overlay_ptt_button_desc">Muestra un botón de pulsar para hablar junto a la burbuja en modo PTT</string>
+    <string name="settings_overlay_opacity">Opacidad del overlay</string>
 </resources>

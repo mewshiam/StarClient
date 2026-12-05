@@ -280,4 +280,17 @@
     <string name="ranks_server_section">Sunucu Grupları</string>
     <string name="ranks_channel_section">Kanal Grubu</string>
     <string name="ranks_unavailable_dbid">İstemci veritabanı kimliği kullanılamıyor</string>
+    <string name="overlay_toggle_action">Ses yer paylaşımını aç/kapat</string>
+    <string name="overlay_open_app">Aç</string>
+    <string name="overlay_muted_short">SESSİZ</string>
+    <string name="overlay_deafened_short">SAĞIR</string>
+    <string name="settings_section_overlay">Kayan Ses Yer Paylaşımı</string>
+    <string name="settings_voice_overlay_enable">Ses Yer Paylaşımını Etkinleştir</string>
+    <string name="settings_voice_overlay_desc">Diğer uygulamaların üzerinde konuşanları ve ses kontrollerini gösteren baloncuk açar</string>
+    <string name="settings_voice_overlay_permission_hint">Android “Diğer uygulamaların üzerinde göster” izni gerekir</string>
+    <string name="settings_overlay_only_background">Yalnızca Arka Plandayken</string>
+    <string name="settings_overlay_only_background_desc">StarClient içindeyken de görünür kalması için kapatın</string>
+    <string name="settings_overlay_ptt_button">Kayan PTT Düğmesi</string>
+    <string name="settings_overlay_ptt_button_desc">PTT modunda baloncuğun yanında bas-konuş düğmesi gösterir</string>
+    <string name="settings_overlay_opacity">Yer Paylaşımı Saydamlığı</string>
 </resources>

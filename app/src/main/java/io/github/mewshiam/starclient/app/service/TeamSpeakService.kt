@@ -27,7 +27,10 @@ import androidx.core.content.ContextCompat
 import io.github.mewshiam.starclient.app.MainActivity
 import io.github.mewshiam.starclient.app.R
 import io.github.mewshiam.starclient.app.data.AppPreferences
+import io.github.mewshiam.starclient.app.data.UserPreferences
 import io.github.mewshiam.starclient.app.identity.IdentityVault
+import io.github.mewshiam.starclient.app.overlay.VoiceOverlayController
+import io.github.mewshiam.starclient.app.overlay.shouldShowVoiceOverlay
 import io.github.mewshiam.starclient.app.video.WebRtcManager
 import io.github.mewshiam.starclient.audio.opus.AudioDeviceRouter
 import io.github.mewshiam.starclient.audio.opus.OpusAudioPlayer
@@ -124,6 +127,28 @@ class TeamSpeakService : Service() {
     private var orientationListener: OrientationEventListener? = null
     private var systemAudioCapture: SystemAudioCapture? = null
     private var lastScreenOrientation = -1
+    private var overlayController: VoiceOverlayController? = null
+
+    @Volatile
+    private var overlayEnabled = false
+
+    @Volatile
+    private var overlayOnlyInBackground = true
+
+    @Volatile
+    private var overlayShowPttButton = true
+
+    @Volatile
+    private var overlayOpacity = UserPreferences.DEFAULT_OVERLAY_OPACITY
+
+    @Volatile
+    private var isAppInForeground = false
+
+    @Volatile
+    private var isInPip = false
+
+    @Volatile
+    private var appliedInitialPreferences = false
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
@@ -199,18 +224,71 @@ class TeamSpeakService : Service() {
             mutableState.update { it.copy(suppressionMode = mode) }
             suppressionModePreferenceReady.complete(Unit)
         }
-        serviceScope.launch {
-            val prefs = runCatching { appPreferences.preferences.first() }.getOrNull()
-            if (prefs != null) {
-                microphone.vadThreshold = prefs.vadThreshold
-                mutableState.update {
-                    it.copy(
-                        microphoneMode = prefs.defaultMicMode,
-                        vadThreshold = prefs.vadThreshold,
-                        currentStreamPreset = prefs.defaultStreamPreset,
-                        autoAcceptStreamViewers = prefs.autoAcceptViewersDefault,
+        overlayController = VoiceOverlayController(
+            context = this,
+            callbacks = object : VoiceOverlayController.Callbacks {
+                override fun onPushToTalkChanged(pressed: Boolean) {
+                    if (pressed && !hasMicrophonePermission()) {
+                        mutableState.update {
+                            it.copy(microphoneError = getString(R.string.service_mic_permission_denied))
+                        }
+                        return
+                    }
+                    setPushToTalkPressed(pressed)
+                }
+
+                override fun onToggleMicMute() = toggleMicrophoneMuteFromNotification()
+
+                override fun onToggleDeafen() = togglePlaybackMuteFromNotification()
+
+                override fun onCycleAudioRoute() {
+                    val routes = mutableState.value.audioRouting.routes
+                    if (routes.size < 2) return
+                    val currentId = mutableState.value.audioRouting.selectedRouteId
+                    val idx = routes.indexOfFirst { it.id == currentId }
+                    val next = routes[(idx + 1) % routes.size]
+                    audioRouter.selectRoute(next.id)
+                }
+
+                override fun onDisconnect() = requestDisconnect()
+
+                override fun onOpenApp() {
+                    startActivity(
+                        Intent(this@TeamSpeakService, MainActivity::class.java).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                        },
                     )
                 }
+
+                override fun onDismissOverlay() {
+                    mutableState.update { it.copy(overlayHiddenForSession = true) }
+                }
+            },
+        )
+        serviceScope.launch {
+            appPreferences.preferences.collect { prefs ->
+                overlayEnabled = prefs.voiceOverlayEnabled
+                overlayOnlyInBackground = prefs.overlayOnlyInBackground
+                overlayShowPttButton = prefs.overlayShowPttButton
+                overlayOpacity = prefs.overlayOpacity
+                if (!appliedInitialPreferences) {
+                    appliedInitialPreferences = true
+                    microphone.vadThreshold = prefs.vadThreshold
+                    mutableState.update {
+                        it.copy(
+                            microphoneMode = prefs.defaultMicMode,
+                            vadThreshold = prefs.vadThreshold,
+                            currentStreamPreset = prefs.defaultStreamPreset,
+                            autoAcceptStreamViewers = prefs.autoAcceptViewersDefault,
+                        )
+                    }
+                }
+                reconcileOverlay(mutableState.value)
+            }
+        }
+        serviceScope.launch {
+            state.collect { latest ->
+                reconcileOverlay(latest)
             }
         }
         connectivityManager = getSystemService(ConnectivityManager::class.java)
@@ -239,6 +317,9 @@ class TeamSpeakService : Service() {
             ACTION_STOP_BROADCAST -> stopBroadcast()
             ACTION_TOGGLE_MUTE -> toggleMicrophoneMuteFromNotification()
             ACTION_TOGGLE_DEAFEN -> togglePlaybackMuteFromNotification()
+            ACTION_TOGGLE_OVERLAY -> mutableState.update {
+                it.copy(overlayHiddenForSession = !it.overlayHiddenForSession)
+            }
         }
         return START_NOT_STICKY
     }
@@ -247,6 +328,8 @@ class TeamSpeakService : Service() {
         connectionEpoch++
         userDisconnectRequested = true
         activeListener = null
+        overlayController?.destroy()
+        overlayController = null
         connectionJob?.cancel()
         reconnectJob?.cancel()
         stableConnectionJob?.cancel()
@@ -870,6 +953,29 @@ class TeamSpeakService : Service() {
                 restorePending = false
             }
         }
+    }
+
+    private fun reconcileOverlay(currentState: TeamSpeakServiceState) {
+        val controller = overlayController ?: return
+        val canDraw = VoiceOverlayController.canDrawOverlays(this)
+        val shouldShow = shouldShowVoiceOverlay(
+            phase = currentState.status.phase,
+            overlayEnabled = overlayEnabled,
+            hasOverlayPermission = canDraw,
+            onlyInBackground = overlayOnlyInBackground,
+            isAppInForeground = isAppInForeground,
+            isInPip = isInPip,
+            hiddenForSession = currentState.overlayHiddenForSession,
+        )
+        if (currentState.overlayVisible != shouldShow) {
+            mutableState.update { it.copy(overlayVisible = shouldShow) }
+        }
+        controller.update(
+            shouldShow = shouldShow,
+            state = currentState,
+            showPttButton = overlayShowPttButton,
+            opacity = overlayOpacity,
+        )
     }
 
     private fun isListenerActive(listener: SessionListener): Boolean =
@@ -2021,6 +2127,30 @@ class TeamSpeakService : Service() {
                 )
             }
         }
+
+        fun setAppInForeground(inForeground: Boolean) {
+            val wasInForeground = isAppInForeground
+            isAppInForeground = inForeground
+            if (wasInForeground && !inForeground && overlayOnlyInBackground) {
+                // Entering background gives a fresh overlay session unless manually dismissed inside app.
+                mutableState.update { it.copy(overlayHiddenForSession = false) }
+            }
+            reconcileOverlay(mutableState.value)
+        }
+
+        fun setInPip(pip: Boolean) {
+            isInPip = pip
+            reconcileOverlay(mutableState.value)
+        }
+
+        fun toggleOverlayVisibility() {
+            mutableState.update { it.copy(overlayHiddenForSession = !it.overlayHiddenForSession) }
+            reconcileOverlay(mutableState.value)
+        }
+
+        fun refreshOverlayState() {
+            reconcileOverlay(mutableState.value)
+        }
     }
 
     private sealed interface AttemptResult {
@@ -2068,6 +2198,7 @@ class TeamSpeakService : Service() {
         private const val ACTION_STOP_BROADCAST = "io.github.mewshiam.starclient.action.STOP_BROADCAST"
         private const val ACTION_TOGGLE_MUTE = "io.github.mewshiam.starclient.action.TOGGLE_MUTE"
         private const val ACTION_TOGGLE_DEAFEN = "io.github.mewshiam.starclient.action.TOGGLE_DEAFEN"
+        private const val ACTION_TOGGLE_OVERLAY = "io.github.mewshiam.starclient.action.TOGGLE_OVERLAY"
         private const val TAG = "StarClientService"
         private const val EXTRA_HOST = "host"
         private const val EXTRA_PORT = "port"

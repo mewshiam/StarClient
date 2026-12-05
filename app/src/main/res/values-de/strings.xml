@@ -280,4 +280,17 @@
     <string name="ranks_server_section">Servergruppen</string>
     <string name="ranks_channel_section">Kanalgruppe</string>
     <string name="ranks_unavailable_dbid">Client-Datenbank-ID nicht verfügbar</string>
+    <string name="overlay_toggle_action">Sprach-Overlay umschalten</string>
+    <string name="overlay_open_app">Öffnen</string>
+    <string name="overlay_muted_short">STUMM</string>
+    <string name="overlay_deafened_short">TAUB</string>
+    <string name="settings_section_overlay">Schwebendes Sprach-Overlay</string>
+    <string name="settings_voice_overlay_enable">Sprach-Overlay aktivieren</string>
+    <string name="settings_voice_overlay_desc">Zeigt eine verschiebbare Sprecherblase mit Sprachsteuerung über anderen Apps</string>
+    <string name="settings_voice_overlay_permission_hint">Erfordert die Android-Berechtigung „Über anderen Apps einblenden“</string>
+    <string name="settings_overlay_only_background">Nur im Hintergrund anzeigen</string>
+    <string name="settings_overlay_only_background_desc">Deaktivieren, um das Overlay auch innerhalb von StarClient sichtbar zu lassen</string>
+    <string name="settings_overlay_ptt_button">Schwebende PTT-Taste</string>
+    <string name="settings_overlay_ptt_button_desc">Zeigt im Push-to-Talk-Modus eine Sprechtaste neben der Blase an</string>
+    <string name="settings_overlay_opacity">Overlay-Deckkraft</string>
 </resources>

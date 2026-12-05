@@ -297,4 +297,17 @@
     <string name="ranks_server_section">گروه‌های سرور</string>
     <string name="ranks_channel_section">گروه کانال</string>
     <string name="ranks_unavailable_dbid">شناسه دیتابیس کلاینت در دسترس نیست</string>
+    <string name="overlay_toggle_action">نمایش/مخفی کردن حباب شناور</string>
+    <string name="overlay_open_app">باز کردن</string>
+    <string name="overlay_muted_short">میوت</string>
+    <string name="overlay_deafened_short">ناشنوا</string>
+    <string name="settings_section_overlay">حباب شناور صوتی</string>
+    <string name="settings_voice_overlay_enable">فعال‌سازی حباب شناور صوتی</string>
+    <string name="settings_voice_overlay_desc">نمایش حباب قابل جابه‌جایی با گویندگان زنده و کنترل‌های صدا روی برنامه‌های دیگر</string>
+    <string name="settings_voice_overlay_permission_hint">نیازمند دسترسی «نمایش روی برنامه‌های دیگر» اندروید است</string>
+    <string name="settings_overlay_only_background">فقط زمانی که برنامه در پس‌زمینه است</string>
+    <string name="settings_overlay_only_background_desc">برای نمایش همیشگی حباب حتی داخل StarClient این گزینه را خاموش کنید</string>
+    <string name="settings_overlay_ptt_button">دکمه شناور PTT</string>
+    <string name="settings_overlay_ptt_button_desc">نمایش دکمه نگه داشتن برای صحبت کنار حباب در حالت PTT</string>
+    <string name="settings_overlay_opacity">شفافیت حباب شناور</string>
 </resources>

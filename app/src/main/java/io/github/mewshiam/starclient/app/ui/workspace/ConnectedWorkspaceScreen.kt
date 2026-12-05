@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.outlined.FitScreen
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material3.AlertDialog
@@ -134,6 +135,11 @@ fun ConnectedWorkspaceScreen(
     onKeepScreenOnChanged: (Boolean) -> Unit,
     onDefaultStreamPresetChanged: (StreamPreset) -> Unit,
     onAutoAcceptViewersDefaultChanged: (Boolean) -> Unit,
+    onVoiceOverlayEnabledChanged: (Boolean) -> Unit,
+    onOverlayOnlyInBackgroundChanged: (Boolean) -> Unit,
+    onOverlayShowPttButtonChanged: (Boolean) -> Unit,
+    onOverlayOpacityChanged: (Float) -> Unit,
+    onToggleOverlayVisibility: () -> Unit,
     onExportIdentity: suspend () -> String,
     onImportIdentity: suspend (String) -> Boolean,
     onRegenerateIdentity: suspend () -> String,
@@ -196,6 +202,19 @@ fun ConnectedWorkspaceScreen(
                         }
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (userPreferences.voiceOverlayEnabled) {
+                                IconButton(onClick = onToggleOverlayVisibility) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.FitScreen,
+                                        contentDescription = stringResource(R.string.overlay_toggle_action),
+                                        tint = if (state.overlayVisible) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                    )
+                                }
+                            }
                             IconButton(
                                 onClick = {
                                     ownParticipant?.id?.let(onRequestClientInfo)
@@ -565,6 +584,10 @@ fun ConnectedWorkspaceScreen(
                 onKeepScreenOnChanged = onKeepScreenOnChanged,
                 onDefaultStreamPresetChanged = onDefaultStreamPresetChanged,
                 onAutoAcceptViewersDefaultChanged = onAutoAcceptViewersDefaultChanged,
+                onVoiceOverlayEnabledChanged = onVoiceOverlayEnabledChanged,
+                onOverlayOnlyInBackgroundChanged = onOverlayOnlyInBackgroundChanged,
+                onOverlayShowPttButtonChanged = onOverlayShowPttButtonChanged,
+                onOverlayOpacityChanged = onOverlayOpacityChanged,
                 onExportIdentity = onExportIdentity,
                 onImportIdentity = onImportIdentity,
                 onRegenerateIdentity = onRegenerateIdentity,

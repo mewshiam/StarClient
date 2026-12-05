@@ -84,6 +84,8 @@ data class TeamSpeakServiceState(
     val pendingViewerRequests: List<StreamViewer> = emptyList(),
     val activeViewers: List<StreamViewer> = emptyList(),
     val activeSpeakerIds: Set<Int> = emptySet(),
+    val overlayVisible: Boolean = false,
+    val overlayHiddenForSession: Boolean = false,
 ) {
     val totalUnreadChat: Int
         get() = unreadServerChat + unreadChannelChat + unreadPrivatePeers.values.sum()

@@ -282,4 +282,17 @@
     <string name="ranks_server_section">Группы сервера</string>
     <string name="ranks_channel_section">Группа канала</string>
     <string name="ranks_unavailable_dbid">ID базы клиента недоступен</string>
+    <string name="overlay_toggle_action">Переключить голосовой оверлей</string>
+    <string name="overlay_open_app">Открыть</string>
+    <string name="overlay_muted_short">МИКР.</string>
+    <string name="overlay_deafened_short">ЗВУК</string>
+    <string name="settings_section_overlay">Плавающий голосовой оверлей</string>
+    <string name="settings_voice_overlay_enable">Включить голосовой оверлей</string>
+    <string name="settings_voice_overlay_desc">Показывать перетаскиваемый пузырь с говорящими и кнопками поверх других приложений</string>
+    <string name="settings_voice_overlay_permission_hint">Требуется разрешение Android «Поверх других окон»</string>
+    <string name="settings_overlay_only_background">Только в фоновом режиме</string>
+    <string name="settings_overlay_only_background_desc">Отключите, чтобы оверлей оставался видимым и внутри StarClient</string>
+    <string name="settings_overlay_ptt_button">Плавающая кнопка PTT</string>
+    <string name="settings_overlay_ptt_button_desc">Показывать кнопку удержания разговора рядом с пузырём в режиме PTT</string>
+    <string name="settings_overlay_opacity">Прозрачность оверлея</string>
 </resources>
