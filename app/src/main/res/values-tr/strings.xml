@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">StarClient</string>
-    <string name="app_tagline">Modern TeamSpeak 6 İstemcisi</string>
+    <string name="app_tagline">TeamSpeak 6 İstemcisi</string>
     <string name="notification_channel_name">StarClient Ses Bağlantısı</string>
     <string name="notification_connecting">%1$s sunucusuna bağlanılıyor</string>
     <string name="notification_reconnecting">%1$s sunucusuna yeniden bağlanılıyor</string>

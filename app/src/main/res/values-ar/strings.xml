@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">StarClient</string>
-    <string name="app_tagline">عميل TeamSpeak 6 الحديث</string>
+    <string name="app_tagline">عميل TeamSpeak 6</string>
     <string name="notification_channel_name">اتصال صوت StarClient</string>
     <string name="notification_connecting">جارٍ الاتصال بـ %1$s</string>
     <string name="notification_reconnecting">جارٍ إعادة الاتصال بـ %1$s</string>

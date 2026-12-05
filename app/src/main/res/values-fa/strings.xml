@@ -2,7 +2,7 @@
 <resources>
     <!-- App & Notifications -->
     <string name="app_name">StarClient</string>
-    <string name="app_tagline">کلاینت مدرن تیم‌اسپیک ۶</string>
+    <string name="app_tagline">کلاینت تیم‌اسپیک ۶</string>
     <string name="notification_channel_name">اتصال صوتی StarClient</string>
     <string name="notification_connecting">در حال اتصال به %1$s</string>
     <string name="notification_reconnecting">در حال اتصال مجدد به %1$s</string>

@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">StarClient</string>
-    <string name="app_tagline">Cliente moderno de TeamSpeak 6</string>
+    <string name="app_tagline">Cliente de TeamSpeak 6</string>
     <string name="notification_channel_name">Conexión de voz StarClient</string>
     <string name="notification_connecting">Conectando a %1$s</string>
     <string name="notification_reconnecting">Reconectando a %1$s</string>

@@ -2,6 +2,11 @@
 
 All notable changes to **StarClient** are documented in this file.
 
+## [1.0.5] - 2026-12-05
+
+### Changed
+- **App Tagline**: Simplified the tagline under StarClient from `"Modern TeamSpeak 6 Client"` to `"TeamSpeak 6 Client"` across all locales.
+
 ## [1.0.4] - 2026-12-05
 
 ### Fixed
