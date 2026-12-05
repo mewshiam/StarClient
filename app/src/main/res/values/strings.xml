@@ -146,6 +146,7 @@
     <string name="mic_input_meter">Mic Level</string>
     <string name="audio_deafen">Deafen</string>
     <string name="audio_route_label">Output</string>
+    <string name="audio_route_system">System (Auto)</string>
     <string name="audio_route_speaker">Speaker</string>
     <string name="audio_route_earpiece">Earpiece</string>
     <string name="audio_route_bluetooth">Bluetooth</string>

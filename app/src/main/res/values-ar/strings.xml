@@ -142,6 +142,7 @@
     <string name="mic_input_meter">مستوى الميكروفون</string>
     <string name="audio_deafen">كتم الاستماع</string>
     <string name="audio_route_label">مخرج الصوت</string>
+    <string name="audio_route_system">النظام (تلقائي)</string>
     <string name="audio_route_speaker">مكبر الصوت</string>
     <string name="audio_route_earpiece">سماعة الهاتف</string>
     <string name="audio_route_bluetooth">بلوتوث</string>

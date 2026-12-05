@@ -30,7 +30,7 @@ data class AudioRoutingState(
         val SystemRoute = AudioRouteOption(
             id = SYSTEM_AUDIO_ROUTE_ID,
             kind = AudioRouteKind.SYSTEM,
-            label = "Sistema (automático)",
+            label = "System (Auto)",
         )
 
         val Default = AudioRoutingState()

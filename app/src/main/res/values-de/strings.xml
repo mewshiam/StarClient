@@ -138,6 +138,7 @@
     <string name="mic_input_meter">Mikrofonpegel</string>
     <string name="audio_deafen">Taub schalten</string>
     <string name="audio_route_label">Ausgang</string>
+    <string name="audio_route_system">System (Auto)</string>
     <string name="audio_route_speaker">Lautsprecher</string>
     <string name="audio_route_earpiece">Hörer</string>
     <string name="audio_route_bluetooth">Bluetooth</string>

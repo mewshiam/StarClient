@@ -138,6 +138,7 @@
     <string name="mic_input_meter">Mikrofon Seviyesi</string>
     <string name="audio_deafen">Sağırlaştır</string>
     <string name="audio_route_label">Çıkış</string>
+    <string name="audio_route_system">Sistem (Otomatik)</string>
     <string name="audio_route_speaker">Hoparlör</string>
     <string name="audio_route_earpiece">Ahize</string>
     <string name="audio_route_bluetooth">Bluetooth</string>

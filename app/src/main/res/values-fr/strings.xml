@@ -138,6 +138,7 @@
     <string name="mic_input_meter">Niveau micro</string>
     <string name="audio_deafen">Sourdine</string>
     <string name="audio_route_label">Sortie</string>
+    <string name="audio_route_system">Système (Auto)</string>
     <string name="audio_route_speaker">Haut-parleur</string>
     <string name="audio_route_earpiece">Écouteur</string>
     <string name="audio_route_bluetooth">Bluetooth</string>

@@ -146,6 +146,7 @@
     <string name="mic_input_meter">سطح ورودی میکروفون</string>
     <string name="audio_deafen">قطع صدای دریافتی</string>
     <string name="audio_route_label">خروجی صدا</string>
+    <string name="audio_route_system">سیستم (خودکار)</string>
     <string name="audio_route_speaker">بلندگو</string>
     <string name="audio_route_earpiece">گوشی تلفن</string>
     <string name="audio_route_bluetooth">بلوتوث</string>

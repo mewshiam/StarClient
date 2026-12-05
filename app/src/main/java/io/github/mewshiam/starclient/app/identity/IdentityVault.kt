@@ -31,15 +31,14 @@ class IdentityVault(private val context: Context) {
 
     suspend fun getUniqueId(): String {
         val material = getOrCreate()
-        return runCatching { Ts3IdentityCodec.decode(material).uid.toBase64() }.getOrDefault("")
+        return Ts3IdentityCodec.extractUniqueId(material).orEmpty()
     }
 
     suspend fun exportMaterial(): String = getOrCreate()
 
     suspend fun importMaterial(material: String): Boolean {
         val trimmed = material.trim()
-        val decoded = runCatching { Ts3IdentityCodec.decode(trimmed) }.getOrNull() ?: return false
-        if (decoded.uid.toBase64().isBlank()) return false
+        Ts3IdentityCodec.extractUniqueId(trimmed) ?: return false
         context.identityDataStore.edit { preferences ->
             preferences[encryptedIdentityKey] = encrypt(trimmed)
         }

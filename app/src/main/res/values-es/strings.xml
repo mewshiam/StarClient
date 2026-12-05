@@ -138,6 +138,7 @@
     <string name="mic_input_meter">Nivel de micrófono</string>
     <string name="audio_deafen">Ensordecer</string>
     <string name="audio_route_label">Salida</string>
+    <string name="audio_route_system">Sistema (Auto)</string>
     <string name="audio_route_speaker">Altavoz</string>
     <string name="audio_route_earpiece">Auricular</string>
     <string name="audio_route_bluetooth">Bluetooth</string>

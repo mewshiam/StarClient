@@ -74,7 +74,7 @@ import io.github.mewshiam.starclient.app.ui.components.LtrText
 import io.github.mewshiam.starclient.app.ui.components.labelRes
 import io.github.mewshiam.starclient.app.ui.settings.labelRes
 import io.github.mewshiam.starclient.app.ui.theme.LocalStarColors
-import io.github.mewshiam.starclient.audio.opus.AudioRouteCategory
+import io.github.mewshiam.starclient.audio.opus.AudioRouteKind
 import io.github.mewshiam.starclient.audio.opus.SuppressionMode
 import kotlin.math.roundToInt
 
@@ -393,13 +393,16 @@ fun VoiceControlDock(
 
                 // Audio Route Picker
                 Box {
-                    val activeRoute = state.audioRouting.activeRoute
-                    val routeIcon = when (activeRoute?.category) {
-                        AudioRouteCategory.BLUETOOTH -> Icons.Filled.BluetoothAudio
-                        AudioRouteCategory.WIRED -> Icons.Filled.Headset
-                        AudioRouteCategory.USB -> Icons.Filled.Usb
-                        AudioRouteCategory.EARPIECE -> Icons.Filled.PhoneInTalk
-                        else -> Icons.AutoMirrored.Outlined.VolumeUp
+                    val activeRoute = state.audioRouting.selectedRoute
+                    val routeIcon = when (activeRoute.kind) {
+                        AudioRouteKind.BLUETOOTH -> Icons.Filled.BluetoothAudio
+                        AudioRouteKind.WIRED -> Icons.Filled.Headset
+                        AudioRouteKind.USB -> Icons.Filled.Usb
+                        AudioRouteKind.EARPIECE -> Icons.Filled.PhoneInTalk
+                        AudioRouteKind.SPEAKER,
+                        AudioRouteKind.SYSTEM,
+                        AudioRouteKind.OTHER,
+                        -> Icons.AutoMirrored.Outlined.VolumeUp
                     }
                     Surface(
                         shape = RoundedCornerShape(12.dp),
@@ -422,18 +425,21 @@ fun VoiceControlDock(
                         onDismissRequest = { routeMenuExpanded = false },
                     ) {
                         state.audioRouting.routes.forEach { route ->
-                            val labelRes = when (route.category) {
-                                AudioRouteCategory.SPEAKER -> R.string.audio_route_speaker
-                                AudioRouteCategory.EARPIECE -> R.string.audio_route_earpiece
-                                AudioRouteCategory.BLUETOOTH -> R.string.audio_route_bluetooth
-                                AudioRouteCategory.WIRED -> R.string.audio_route_wired
-                                AudioRouteCategory.USB -> R.string.audio_route_usb
+                            val isSelected = route.id == state.audioRouting.selectedRouteId
+                            val labelText = when (route.kind) {
+                                AudioRouteKind.SYSTEM -> stringResource(R.string.audio_route_system)
+                                AudioRouteKind.SPEAKER -> stringResource(R.string.audio_route_speaker)
+                                AudioRouteKind.EARPIECE -> stringResource(R.string.audio_route_earpiece)
+                                AudioRouteKind.BLUETOOTH -> route.label.ifBlank { stringResource(R.string.audio_route_bluetooth) }
+                                AudioRouteKind.WIRED -> route.label.ifBlank { stringResource(R.string.audio_route_wired) }
+                                AudioRouteKind.USB -> route.label.ifBlank { stringResource(R.string.audio_route_usb) }
+                                AudioRouteKind.OTHER -> route.label.ifBlank { stringResource(R.string.audio_route_label) }
                             }
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        text = route.label.ifBlank { stringResource(labelRes) },
-                                        fontWeight = if (route.selected) FontWeight.Bold else FontWeight.Normal,
+                                        text = labelText,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                     )
                                 },
                                 onClick = {

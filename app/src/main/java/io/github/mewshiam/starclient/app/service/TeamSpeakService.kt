@@ -706,7 +706,7 @@ class TeamSpeakService : Service() {
                     current.copy(
                         status = ConnectionStatus(
                             ConnectionPhase.RECONNECTING,
-                            WAITING_FOR_NETWORK_DETAIL,
+                            getString(R.string.service_waiting_for_network),
                             retryable = true,
                         ),
                     )

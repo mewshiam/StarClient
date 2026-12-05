@@ -140,6 +140,7 @@
     <string name="mic_input_meter">Уровень микрофона</string>
     <string name="audio_deafen">Заглушить всё</string>
     <string name="audio_route_label">Вывод</string>
+    <string name="audio_route_system">Система (Авто)</string>
     <string name="audio_route_speaker">Динамик</string>
     <string name="audio_route_earpiece">Разговорный</string>
     <string name="audio_route_bluetooth">Bluetooth</string>
