@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">StarClient</string>
     <string name="app_tagline">Modern TeamSpeak 6 İstemcisi</string>
@@ -199,7 +199,7 @@
     <string name="stream_next">Sonraki yayın</string>
     <string name="stream_exit_fullscreen">Tam ekrandan çık</string>
     <string name="stream_zoom_hint">%1$.1fx · Sıfırlamak için çift dokunun</string>
-    <string name="stream_scale_fit_label">Sığdır (100% görünür)</string>
+    <string name="stream_scale_fit_label" formatted="false">Sığdır (100% görünür)</string>
     <string name="stream_scale_fill_label">Doldur</string>
     <string name="stream_scale_fit">Sığdır</string>
     <string name="stream_scale_fill">Doldur</string>

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App & Notifications -->
     <string name="app_name">StarClient</string>
@@ -111,7 +111,7 @@
     <string name="participant_away">غایب</string>
     <string name="participant_muted_local">بی‌صدا شده</string>
     <string name="participant_volume_label">بلندی صدای پخش</string>
-    <string name="participant_reset_volume">بازنشانی ۱۰۰٪</string>
+    <string name="participant_reset_volume" formatted="false">بازنشانی ۱۰۰٪</string>
     <string name="participant_mute_local">بی‌صدا کردن برای خودتان</string>
     <string name="participant_unmute_local">وصل کردن صدا</string>
     <string name="participant_send_dm">پیام خصوصی</string>
@@ -209,7 +209,7 @@
     <string name="stream_next">پخش بعدی</string>
     <string name="stream_exit_fullscreen">خروج از تمام‌صفحه</string>
     <string name="stream_zoom_hint">%1$.1fx · دوبار لمس برای بازنشانی</string>
-    <string name="stream_scale_fit_label">متناسب (نمایش ۱۰۰٪)</string>
+    <string name="stream_scale_fit_label" formatted="false">متناسب (نمایش ۱۰۰٪)</string>
     <string name="stream_scale_fill_label">پر کردن صفحه</string>
     <string name="stream_scale_fit">متناسب</string>
     <string name="stream_scale_fill">پر کردن</string>

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">StarClient</string>
     <string name="app_tagline">Moderner TeamSpeak-6-Client</string>
@@ -105,7 +105,7 @@
     <string name="participant_away">Abwesend</string>
     <string name="participant_muted_local">Stummgeschaltet</string>
     <string name="participant_volume_label">Wiedergabelautstärke</string>
-    <string name="participant_reset_volume">Auf 100 % setzen</string>
+    <string name="participant_reset_volume" formatted="false">Auf 100% setzen</string>
     <string name="participant_mute_local">Lokal stumm</string>
     <string name="participant_unmute_local">Stumm aufheben</string>
     <string name="participant_send_dm">Direktnachricht</string>
@@ -199,7 +199,7 @@
     <string name="stream_next">Nächster Stream</string>
     <string name="stream_exit_fullscreen">Vollbild verlassen</string>
     <string name="stream_zoom_hint">%1$.1fx · Doppeltippen zum Zurücksetzen</string>
-    <string name="stream_scale_fit_label">Einpassen (100 %)</string>
+    <string name="stream_scale_fit_label" formatted="false">Einpassen (100%)</string>
     <string name="stream_scale_fill_label">Ausfüllen (Vollbild)</string>
     <string name="stream_scale_fit">Einpassen</string>
     <string name="stream_scale_fill">Ausfüllen</string>

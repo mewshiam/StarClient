@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">StarClient</string>
     <string name="app_tagline">عميل TeamSpeak 6 الحديث</string>
@@ -109,7 +109,7 @@
     <string name="participant_away">بالخارج</string>
     <string name="participant_muted_local">مكتوم محليًا</string>
     <string name="participant_volume_label">مستوى الصوت</string>
-    <string name="participant_reset_volume">إعادة ضبط 100%</string>
+    <string name="participant_reset_volume" formatted="false">إعادة ضبط 100%</string>
     <string name="participant_mute_local">كتم محليًا</string>
     <string name="participant_unmute_local">إلغاء الكتم</string>
     <string name="participant_send_dm">رسالة خاصة</string>
@@ -203,7 +203,7 @@
     <string name="stream_next">البث التالي</string>
     <string name="stream_exit_fullscreen">الخروج من ملء الشاشة</string>
     <string name="stream_zoom_hint">%1$.1fx · انقر مرتين لإعادة الضبط</string>
-    <string name="stream_scale_fit_label">ملاءمة (100% مرئي)</string>
+    <string name="stream_scale_fit_label" formatted="false">ملاءمة (100% مرئي)</string>
     <string name="stream_scale_fill_label">ملء الشاشة</string>
     <string name="stream_scale_fit">ملاءمة</string>
     <string name="stream_scale_fill">ملء</string>

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">StarClient</string>
     <string name="app_tagline">Современный клиент TeamSpeak 6</string>
@@ -107,7 +107,7 @@
     <string name="participant_away">Отошёл</string>
     <string name="participant_muted_local">Заглушён</string>
     <string name="participant_volume_label">Громкость</string>
-    <string name="participant_reset_volume">Сброс 100%</string>
+    <string name="participant_reset_volume" formatted="false">Сброс 100%</string>
     <string name="participant_mute_local">Заглушить локально</string>
     <string name="participant_unmute_local">Включить звук</string>
     <string name="participant_send_dm">Личное сообщение</string>
@@ -201,7 +201,7 @@
     <string name="stream_next">Следующий стрим</string>
     <string name="stream_exit_fullscreen">Выйти из полноэкранного режима</string>
     <string name="stream_zoom_hint">%1$.1fx · Двойное нажатие для сброса</string>
-    <string name="stream_scale_fit_label">По размеру (100%)</string>
+    <string name="stream_scale_fit_label" formatted="false">По размеру (100%)</string>
     <string name="stream_scale_fill_label">Заполнить</string>
     <string name="stream_scale_fit">Вписать</string>
     <string name="stream_scale_fill">Заполнить</string>

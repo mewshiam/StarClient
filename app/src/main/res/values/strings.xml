@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App & Notifications -->
     <string name="app_name">StarClient</string>
@@ -111,7 +111,7 @@
     <string name="participant_away">Away</string>
     <string name="participant_muted_local">Muted</string>
     <string name="participant_volume_label">Playback Volume</string>
-    <string name="participant_reset_volume">Reset 100%</string>
+    <string name="participant_reset_volume" formatted="false">Reset 100%</string>
     <string name="participant_mute_local">Mute Locally</string>
     <string name="participant_unmute_local">Unmute Locally</string>
     <string name="participant_send_dm">Direct Message</string>
@@ -209,7 +209,7 @@
     <string name="stream_next">Next stream</string>
     <string name="stream_exit_fullscreen">Exit fullscreen</string>
     <string name="stream_zoom_hint">%1$.1fx · Double-tap to reset</string>
-    <string name="stream_scale_fit_label">Fit (100% visible)</string>
+    <string name="stream_scale_fit_label" formatted="false">Fit (100% visible)</string>
     <string name="stream_scale_fill_label">Fill (Full screen)</string>
     <string name="stream_scale_fit">Fit</string>
     <string name="stream_scale_fill">Fill</string>
