@@ -3,11 +3,11 @@
 ## Toolchain Requirements
 
 - **JDK**: 17 (Temurin recommended; matches CI)
-- **Android SDK**: Platform 35 (`platforms;android-35`)
-- **Android Build Tools**: `35.0.0`
+- **Android SDK**: Platform 37 (`platforms;android-37.0`)
+- **Android Build Tools**: `37.0.0`
 - **Android NDK**: `27.0.12077973` (required to compile `audio-opus` C/C++ sources)
 - **CMake**: `3.22.1`
-- **Gradle**: Wrapper included (`./gradlew` / `gradlew.bat`, Gradle 8.9)
+- **Gradle**: Wrapper included (`./gradlew` / `gradlew.bat`, Gradle 9.3.1)
 
 ---
 

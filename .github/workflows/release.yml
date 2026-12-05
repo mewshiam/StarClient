@@ -36,7 +36,7 @@ jobs:
           packages: platform-tools
 
       - name: Install Android build tools
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
+        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
 
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
@@ -82,9 +82,9 @@ jobs:
               exit 1
             fi
             cp "$SRC" "release-apks/StarClient-${TAG}-${abi}.apk"
-            "${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --print-certs "release-apks/StarClient-${TAG}-${abi}.apk"
+            "${ANDROID_HOME}/build-tools/37.0.0/apksigner" verify --print-certs "release-apks/StarClient-${TAG}-${abi}.apk"
           done
-          SIGNER_SHA256=$("${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --print-certs "release-apks/StarClient-${TAG}-universal.apk" | grep "Signer #1 certificate SHA-256 digest:" | awk '{print $NF}')
+          SIGNER_SHA256=$("${ANDROID_HOME}/build-tools/37.0.0/apksigner" verify --print-certs "release-apks/StarClient-${TAG}-universal.apk" | grep "Signer #1 certificate SHA-256 digest:" | awk '{print $NF}')
           echo "SIGNER_SHA256=${SIGNER_SHA256}" >> $GITHUB_ENV
           ls -lh release-apks/
 
