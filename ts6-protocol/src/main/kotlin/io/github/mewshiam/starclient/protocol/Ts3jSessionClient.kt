@@ -79,7 +79,7 @@ class Ts3jSessionClient(
         emitStatus(token, ConnectionStatus(ConnectionPhase.CONNECTING))
 
         val identity = Ts3IdentityCodec.decode(identityMaterial)
-        val client = LocalTeamspeakClientSocket()
+        val client = StarTeamspeakClientSocket()
         val asynchronousFailure = AtomicReference<Throwable?>(null)
         socket = client
 

@@ -2,6 +2,18 @@
 
 All notable changes to **StarClient** are documented in this file.
 
+## [1.0.1] - 2026-12-05
+
+### Fixed
+- **Init1 Handshake Crash (`src.length=1 srcPos=63 dst.length=64`)**: Replaced `ts3j`'s `LocalClientHandlerConnecting` with `StarClientHandlerConnecting` (`StarTeamspeakClientSocket`) to properly zero-pad short (`< 64`-byte) and strip sign-extended (`65`-byte) BigInteger Init1 Step 3 RSA challenge solutions, and preserve full IP addresses in `clientinitiv`.
+- **Live Ping Diagnostics**: Converted `ts3j` ping RTT samples from seconds to milliseconds and read the newest tail `PONG` sample instead of the frozen index-0 entry.
+- **Duplicate Sent Chat Messages**: Deduplicated outgoing `notifytextmessage` server echoes against pending optimistic chat bubbles.
+- **TeamSpeak Channel Spacers**: Parsed and rendered `[spacer...]`, `[cspacer...]`, `[rspacer...]`, `[*spacer...]`, stacked tags, and combined modifiers like `[*cspacer3h]___`.
+
+### Added
+- **Optional / No-Port Servers**: Added `"No port (Auto / SRV)"` support in Quick Connect and Saved Servers with `_ts3._udp` DNS SRV, `_tsdns._tcp` TSDNS, and default port `9987` fallback.
+- **ABI-Split + Universal Release APKs & Persistent Signing**: Split APKs for `arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`, plus `universal`, signed with StarClient's persistent release key for seamless in-place updates.
+
 ## [1.0.0] - 2026-12-05
 
 ### Added
@@ -25,4 +37,5 @@ All notable changes to **StarClient** are documented in this file.
 ### Upstream Foundation
 - Built upon [`astrum-go/astrum-ts6`](https://github.com/astrum-go/astrum-ts6) (`0.9.0-m8` + WebRTC video/screen sharing + neural denoising), [`monet4070/ts3-mobile`](https://github.com/monet4070/ts3-mobile), and [`Manevolent/ts3j`](https://github.com/Manevolent/ts3j).
 
+[1.0.1]: https://github.com/mewshiam/StarClient/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/mewshiam/StarClient/releases/tag/v1.0.0

@@ -1,4 +1,5 @@
 -keep class com.github.manevolent.ts3j.** { *; }
+-keep class * extends com.github.manevolent.ts3j.protocol.packet.handler.PacketHandler { public <init>(...); }
 -keep class org.ini4j.** { *; }
 -keep class org.bouncycastle.** { *; }
 -keep class org.webrtc.** { *; }
