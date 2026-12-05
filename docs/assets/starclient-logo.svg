@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="StarClient Logo">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1019"/>
+      <stop offset="55%" stop-color="#152238"/>
+      <stop offset="100%" stop-color="#0D1422"/>
+    </linearGradient>
+    <radialGradient id="glowGrad" cx="50%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#4D8AFF" stop-opacity="0.28"/>
+      <stop offset="60%" stop-color="#38BDF8" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0B1019" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="arcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#4D8AFF"/>
+      <stop offset="100%" stop-color="#2580C3"/>
+    </linearGradient>
+    <linearGradient id="starGrad" x1="25%" y1="15%" x2="80%" y2="85%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="60%" stop-color="#E0F2FE"/>
+      <stop offset="100%" stop-color="#7DD3FC"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="8" y="8" width="240" height="240" rx="54" fill="url(#bgGrad)" stroke="#2B3648" stroke-width="3"/>
+  <circle cx="128" cy="128" r="96" fill="url(#glowGrad)"/>
+
+  <!-- TeamSpeak-inspired acoustic comms arc -->
+  <path d="M 68 128 A 60 60 0 0 1 188 128" fill="none" stroke="url(#arcGrad)" stroke-width="12" stroke-linecap="round"/>
+  <path d="M 86 168 A 60 60 0 0 0 170 168" fill="none" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- Headset earcup nodes -->
+  <rect x="56" y="114" width="20" height="40" rx="8" fill="#2580C3"/>
+  <rect x="180" y="114" width="20" height="40" rx="8" fill="#4D8AFF"/>
+
+  <!-- Central 4-point Starlight emblem -->
+  <path d="M 128 68 C 132.5 110 146 123.5 188 128 C 146 132.5 132.5 146 128 188 C 123.5 146 110 132.5 68 128 C 110 123.5 123.5 110 128 68 Z" fill="url(#starGrad)"/>
+
+  <!-- Emerald voice-active core diamond -->
+  <polygon points="128,113 143,128 128,143 113,128" fill="#25DD85"/>
+</svg>

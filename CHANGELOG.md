@@ -1,44 +1,28 @@
 # Changelog
 
-## [1.0.0-starclient] - 2026-12-05
+All notable changes to **StarClient** are documented in this file.
+
+## [1.0.0] - 2026-12-05
 
 ### Added
-- Complete rebrand to **StarClient** (`io.github.mewshiam.starclient`) with adaptive/monochrome icons and splash screen.
-- TeamSpeak 6-inspired Material Design 3 UI/UX with TS6 Dark, AMOLED, Light, and Dynamic Color themes plus 5 accent presets.
-- Full Settings screen (appearance, language picker, VAD threshold, streaming defaults, identity & bookmark JSON export/import).
-- Server, Channel, and Direct text chat, pokes, away status, nickname editing, live ping diagnostics, and `ts3server://` deep links.
-- Voice Activity Detection (VAD) mode with live microphone input meter.
-- Full multi-language and RTL support with English and Persian (`fa`) focus plus Arabic (`ar`), German, Spanish, French, Turkish, and Russian.
-
----
-
-This project follows milestone-style pre-release versioning while core protocol
-and audio behavior is still being validated.
-
-## [0.9.0-m8] - 2026-08-10
-
-### Added
-
-- Expandable channel rows with direct member rosters.
-- Single-tap expansion and double-tap channel joining.
-- Password prompt for protected channels reached by double tap.
-- Public-repository license, notices, privacy and security policies,
-  contribution guidance, templates, and CI configuration.
+- **Standalone Rebrand (`io.github.mewshiam.starclient`)**: Complete transition to StarClient with custom vector adaptive launcher icon, Android 13+ monochrome themed icon, splash screen, notification silhouette, and SVG brand assets.
+- **TeamSpeak 6 Material Design 3 UI**:
+  - `TS6 Dark`, `AMOLED Pure Black`, `Light Slate`, and `Follow System` themes with 5 accent presets and Material You dynamic color (Android 12+).
+  - Modular Compose architecture (`HomeHubScreen`, `ConnectedWorkspaceScreen`, `ChannelsTab`, `ChatTab`, `StreamsTab`, `VoiceControlDock`, `SettingsScreen`) with adaptive phone bottom bar and tablet navigation rail.
+- **Complete Client Features**:
+  - **Voice Activity Detection (VAD)** mode with configurable threshold slider, 180 ms hangover gate, and real-time mic input level meter.
+  - **Text Chat & Pokes**: Server, Channel, and Direct messaging with unread badges plus poke alerts and reply/poke actions.
+  - **Presence & Diagnostics**: Away status + custom message, live nickname editing, real-time RTT ping pill, and channel/server kick actions.
+  - **Deep Links & Notification Actions**: `ts3server://` URI parsing/sharing and foreground notification quick actions (Mute Mic, Deafen, Stop Stream, Disconnect).
+  - **Settings & Backups**: Dedicated Settings hub with encrypted identity export/import/regeneration and bookmark JSON export/import.
+- **Multi-Language & Full RTL Support**: Standardized **English** and **Persian (`fa` - RTL)** alongside **Arabic (`ar` - RTL)**, **German**, **Spanish**, **French**, **Turkish**, and **Russian**, with per-app locale switching and BiDi-safe `LtrText` rendering.
 
 ### Changed
+- Renamed `SuppressionMode.ASTRUM_CLARITY` to `STAR_CLARITY` with backward-compatible DataStore migration.
+- Replaced hardcoded Portuguese UI/service strings with localized string resources across all 8 supported languages.
+- Updated repository documentation (`README.md`, `README.fa.md`, `docs/*`, `THIRD_PARTY_NOTICES.md`, `PRIVACY.md`, `CONTRIBUTING.md`) and CI/release workflows.
 
-- The current channel expands automatically after connection or a channel move.
-- Channel member rows expose talking, microphone-muted, output-muted, and own
-  client states.
+### Upstream Foundation
+- Built upon [`astrum-go/astrum-ts6`](https://github.com/astrum-go/astrum-ts6) (`0.9.0-m8` + WebRTC video/screen sharing + neural denoising), [`monet4070/ts3-mobile`](https://github.com/monet4070/ts3-mobile), and [`Manevolent/ts3j`](https://github.com/Manevolent/ts3j).
 
-## [0.8.0-m7] - 2026-08-09
-
-### Added
-
-- Per-user mute and 0-200% playback gain keyed by stable TeamSpeak identity.
-
-## Earlier milestones
-
-M0-M6 established ts3j protocol connectivity, foreground lifecycle,
-bidirectional Opus audio, RNNoise denoising, microphone modes, audio routing,
-reconnection, and channel switching.
+[1.0.0]: https://github.com/mewshiam/StarClient/releases/tag/v1.0.0

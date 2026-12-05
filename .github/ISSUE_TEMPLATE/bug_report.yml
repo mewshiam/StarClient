@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a reproducible problem in TS3 Mobile.
+description: Report a reproducible problem in StarClient.
 title: "[Bug]: "
 labels: [bug]
 body:
@@ -10,16 +10,21 @@ body:
     id: version
     attributes:
       label: App version or commit
-      placeholder: 0.9.0-m8 or a commit SHA
+      placeholder: 1.0.0 or a commit SHA
     validations:
       required: true
   - type: input
     id: device
     attributes:
       label: Device and Android version
-      placeholder: Device model, Android version
+      placeholder: Device model, Android 14/15
     validations:
       required: true
+  - type: input
+    id: language_theme
+    attributes:
+      label: App language & theme
+      placeholder: e.g., Persian (RTL) · TS6 Dark
   - type: dropdown
     id: audio_route
     attributes:

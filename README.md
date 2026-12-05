@@ -1,44 +1,108 @@
-# StarClient
+<div align="center">
 
-**StarClient** is a modern, open-source Android client for **TeamSpeak 6**, built with Jetpack Compose and Material Design 3 on the TeamSpeak 6 design identity, powered by [Manevolent/ts3j](https://github.com/Manevolent/ts3j), native `libopus`, `RNNoise`, `DeepFilterNet`, and WebRTC.
+<img src="docs/assets/starclient-banner.svg" alt="StarClient Banner" width="100%"/>
 
-> This is an unofficial community project. It is not affiliated with, endorsed by, or sponsored by TeamSpeak Systems GmbH. TeamSpeak and related names and marks are the property of their respective owners.
+<br/><br/>
+
+**English** · [فارسی (Persian)](README.fa.md)
+
+[![Android CI](https://github.com/mewshiam/StarClient/actions/workflows/android.yml/badge.svg)](https://github.com/mewshiam/StarClient/actions/workflows/android.yml)
+[![Release](https://img.shields.io/github/v/release/mewshiam/StarClient?display_name=tag&color=4D8AFF)](https://github.com/mewshiam/StarClient/releases)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-25DD85.svg)](LICENSE)
+[![Android API](https://img.shields.io/badge/Android-API%2026%2B%20(Target%2035)-38BDF8.svg)](app/build.gradle.kts)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.0%20%7C%20Compose%20M3-A78BFA.svg)](gradle/libs.versions.toml)
+
+*A modern, open-source Android client for **TeamSpeak 6** combining TeamSpeak 6's sleek dark design identity with Material Design 3, low-latency Opus voice, AI noise suppression, WebRTC video/screen sharing, full Settings, and native RTL support.*
+
+</div>
+
+---
+
+> **Disclaimer**: StarClient is an unofficial community project. It is not affiliated with, endorsed by, or sponsored by TeamSpeak Systems GmbH. TeamSpeak and related names and marks are the property of their respective owners.
 
 ---
 
 ## Features
 
-- **TeamSpeak 6 + Material Design 3 Identity**: Layered TS6 Dark, AMOLED Black, Light Slate, and Material You Dynamic Color themes with 5 customizable accent presets and custom StarClient adaptive/monochrome icons.
-- **Complete Connected Workspace**:
-  - **Channels**: Hierarchical channel tree with search/filter, "My Channel" jump, password prompts, talking rings, away badges, and participant action sheets (0–200% volume, local mute, DM, poke, UID copy, kick).
-  - **Text Chat & Pokes**: Server, Channel, and Direct messaging with unread badges plus poke alerts.
-  - **WebRTC Video & Screen Sharing**: Camera broadcasting, screen sharing with internal system audio (Android 10+), viewer approval requests, multi-stream viewing, fullscreen zoom, and Picture-in-Picture.
-- **Voice & StarClient Clarity DSP**:
-  - Push-to-Talk (with optional haptic feedback), **Voice Activity Detection (VAD)** with configurable threshold and live mic level meter, Continuous, and Mute modes.
-  - StarClient Clarity (transient suppression + DeepFilterNet/RNNoise + VoiceGate), audio route switching (Speaker, Earpiece, Bluetooth, Wired, USB), and notification media/mute controls.
-- **Settings, Identity & Backups**:
-  - Full Settings hub for appearance, audio/VAD, behavior, streaming presets, AES-GCM Keystore identity export/import, and bookmark JSON export/import.
-  - `ts3server://` deep-link support.
-- **Multi-Language & Full RTL Support**:
-  - First-class **English** and **Persian (فارسی - RTL)** support, plus **Arabic (RTL)**, **German**, **Spanish**, **French**, **Turkish**, and **Russian** with per-app language switching.
+| Category | Capabilities |
+| --- | --- |
+| **TeamSpeak 6 Material 3 UI** | Layered **TS6 Dark**, **AMOLED Pure Black**, **Light Slate**, and **Follow System** themes; 5 customizable accent presets; Android 12+ Material You dynamic color; adaptive bottom bar / tablet navigation rail; custom adaptive & Android 13+ monochrome launcher icons. |
+| **Voice, VAD & AI Denoising** | **Push-to-Talk** (with optional haptics), **Voice Activity Detection (VAD)** with live mic input level meter & configurable threshold, **Continuous**, and **Muted** modes; **StarClient Clarity** (C++ transient suppressor + `DeepFilterNet` / `RNNoise v0.2` + `VoiceGate`), 48 kHz mono 64 kbps `libopus`, hardware AEC, and per-user 0–200% gain + local mute. |
+| **Channels, Chat & Diagnostics** | Searchable hierarchical channel tree with "My Channel" jump, password prompts, talking-ring avatars, **Channel / Server / Direct** text chat with unread indicators, **Poke** alerts, Away status & live nickname editing, real-time RTT ping pill, and `ts3server://` deep-link support. |
+| **WebRTC Video & Screen Share** | Broadcast mobile camera (portrait/landscape adaptive + front/rear switch) or device screen with internal system/game audio (Android 10+ `MediaProjection`), quality presets (`480p30` to `1080p30` / `720p60`), viewer approval controls, multi-stream cards, pinch-to-zoom fullscreen, and Picture-in-Picture. |
+| **Settings, Identity & Backups** | Full Settings hub; Android Keystore AES-GCM identity generation with export/import/regeneration; server bookmarks with favorites, duplicate, `ts3server://` link copy, and JSON backup import/export; notification quick actions (Mute Mic, Deafen, Stop Stream, Disconnect). |
+| **Multi-Language & Full RTL** | First-class **English** and **Persian (فارسی - RTL)** support alongside **Arabic (RTL)**, **German**, **Spanish**, **French**, **Turkish**, and **Russian**, with instant in-app language switching (`AppCompatDelegate`) and BiDi-safe formatting for IPs, ports, and UIDs. |
+
+---
+
+## Download & Install
+
+Grab the latest pre-built APK from [GitHub Releases](https://github.com/mewshiam/StarClient/releases) or download the latest CI debug artifact from [Android CI](https://github.com/mewshiam/StarClient/actions/workflows/android.yml).
+
+- **Package ID**: `io.github.mewshiam.starclient`
+- **Minimum Android**: Android 8.0 (API 26)
+- **Target SDK**: Android 15 (API 35)
+
+---
+
+## Architecture Overview
+
+```mermaid
+flowchart TB
+    UI["StarClient Compose UI (Material 3 + TS6 Tokens)\nHomeHub · Channels · Chat · Streams · VoiceDock · Settings"]
+    Svc["TeamSpeakService (Foreground Service)\nNotification Controls · Auto-Reconnect · Diagnostics"]
+    Stores["DataStore & Keystore\nAppPreferences · ServerStore · AudioPreferences · IdentityVault"]
+    Proto[":ts6-protocol\nTs3jSessionClient · SnapshotStore · Stream/Chat Signaling"]
+    Audio[":audio-opus\nlibopus · RNNoise · DeepFilterNet · TransientSuppressor · VAD"]
+    WebRTC["WebRtcManager\nCamera2 · MediaProjection · Multi-Stream"]
+
+    UI <--> Svc
+    UI <--> Stores
+    Svc --> Proto
+    Svc --> Audio
+    Svc --> WebRTC
+```
+
+### Repository Layout
+
+```text
+StarClient/
+├── app/                   # Jetpack Compose UI, Foreground Service, DataStore, IdentityVault, WebRTC
+├── audio-opus/            # Native C++/JNI Opus, RNNoise v0.2, TransientSuppressor, DeepFilterNet, VAD
+├── ts6-protocol/          # Pure-JVM TeamSpeak protocol facade (Manevolent/ts3j), models, channel tree
+├── docs/                  # Architecture, Audio/WebRTC, Build, Localization/RTL guides & SVG assets
+├── scripts/               # Developer diagnostics scripts (ADB + WebRTC log monitor)
+├── .github/               # CI/Release workflows, Dependabot, Issue & PR templates
+├── CONTRIBUTING.md        # Contribution & verification guidelines
+├── PRIVACY.md             # Local data handling & permissions policy
+├── SECURITY.md            # Vulnerability reporting policy
+└── THIRD_PARTY_NOTICES.md # Open-source attributions & license texts
+```
+
+---
+
+## Documentation
+
+- [Architecture Guide](docs/ARCHITECTURE.md) — Modules, foreground service lifecycle, persistence, and UI breakdown
+- [Audio DSP & WebRTC Guide](docs/AUDIO_AND_WEBRTC.md) — `StarClient Clarity` pipeline, VAD telemetry, and TS6 stream signaling
+- [Building & Releasing](docs/BUILDING.md) — JDK 17, Android SDK 35, NDK 27, CMake 3.22.1, and release signing
+- [Localization & RTL Guide](docs/LOCALIZATION_AND_RTL.md) — Per-app locales, RTL layout rules, and adding translations
+- [Changelog](CHANGELOG.md) · [Privacy Policy](PRIVACY.md) · [Security Policy](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
 ---
 
 ## Origins & Credits
 
-StarClient was built on the open-source foundation of:
-- [astrum-go/astrum-ts6](https://github.com/astrum-go/astrum-ts6) (AGPL-3.0)
-- [monet4070/ts3-mobile](https://github.com/monet4070/ts3-mobile) (Apache-2.0)
-- [Manevolent/ts3j](https://github.com/Manevolent/ts3j) (Apache-2.0)
+StarClient builds upon the open-source work of:
+- [astrum-go/astrum-ts6](https://github.com/astrum-go/astrum-ts6) — Upstream Android TeamSpeak 6 client foundation (AGPL-3.0)
+- [monet4070/ts3-mobile](https://github.com/monet4070/ts3-mobile) — Initial Android TeamSpeak 3 mobile architecture (Apache-2.0)
+- [Manevolent/ts3j](https://github.com/Manevolent/ts3j) — Java TeamSpeak 3 client protocol implementation (Apache-2.0)
+- [Xiph.Org Opus](https://opus-codec.org/) & [RNNoise](https://gitlab.xiph.org/xiph/rnnoise), [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet), and [Stream WebRTC Android](https://github.com/GetStream/webrtc-android)
 
-See [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full attribution.
+See [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full details.
 
 ---
 
-## Build & CI
-
-All builds, unit tests, lint checks, and APK packaging run in GitHub Actions (`.github/workflows/android.yml`) targeting JDK 17, Android SDK 35, NDK `27.0.12077973`, and CMake `3.22.1`.
-
 ## License
 
-StarClient is licensed under the [GNU Affero General Public License v3.0](LICENSE).
+StarClient is licensed under the **[GNU Affero General Public License v3.0](LICENSE)**.

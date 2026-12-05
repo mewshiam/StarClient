@@ -1,26 +1,32 @@
-# PowerShell script to monitor live TeamSpeak 6 & Android WebRTC negotiation
+# PowerShell script to monitor live TeamSpeak 6 desktop & StarClient Android WebRTC negotiation
 param(
-    [string]$DeviceIp = "192.168.10.209:39377"
+    [string]$DeviceTarget = ""
 )
 
-$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+$adb = if ($env:ANDROID_HOME) {
+    Join-Path $env:ANDROID_HOME "platform-tools\adb.exe"
+} else {
+    "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+}
 $tsLogsDir = "$env:LOCALAPPDATA\TeamSpeak\Logs\Default"
 
-Write-Host "=== Iniciando Monitor de Transmissao TS6 + Android ===" -ForegroundColor Cyan
-Write-Host "Conectando ao dispositivo ADB: $DeviceIp..." -ForegroundColor Gray
-& $adb connect $DeviceIp | Out-Null
-
-$latestTsLog = Get-ChildItem -Path $tsLogsDir -Filter "ts5client_*.log" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if ($latestTsLog) {
-    Write-Host "Monitorando log do TS6: $($latestTsLog.Name)" -ForegroundColor Green
-} else {
-    Write-Host "Nenhum log do TS6 encontrado em $tsLogsDir" -ForegroundColor Yellow
+Write-Host "=== StarClient TS6 + Android WebRTC Monitor ===" -ForegroundColor Cyan
+if ($DeviceTarget) {
+    Write-Host "Connecting to ADB target: $DeviceTarget..." -ForegroundColor Gray
+    & $adb connect $DeviceTarget | Out-Null
 }
 
-Write-Host "`n[Aguardando eventos de video... Pressione Ctrl+C para sair]`n" -ForegroundColor Cyan
+$latestTsLog = Get-ChildItem -Path $tsLogsDir -Filter "ts5client_*.log" -ErrorAction SilentlyContinue |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1
+if ($latestTsLog) {
+    Write-Host "Detected desktop TS6 log: $($latestTsLog.Name)" -ForegroundColor Green
+} else {
+    Write-Host "No desktop TS6 logs found in $tsLogsDir" -ForegroundColor Yellow
+}
 
-# Clear logcat buffer for clean stream
-& $adb -s $DeviceIp logcat -c
+Write-Host "`n[Streaming Android logcat for StarClient WebRTC/Service... Press Ctrl+C to exit]`n" -ForegroundColor Cyan
 
-# Monitor logcat in a background job or loop
-& $adb -s $DeviceIp logcat -v time WebRtcManager:I WebRtcVideoView:I TeamSpeakService:I *:S
+$adbArgs = if ($DeviceTarget) { @("-s", $DeviceTarget) } else { @() }
+& $adb @adbArgs logcat -c
+& $adb @adbArgs logcat -v time WebRtcManager:I WebRtcVideoView:I TeamSpeakService:I StarClientService:I *:S

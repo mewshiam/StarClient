@@ -1,52 +1,28 @@
-# Privacy
+# Privacy Policy
 
 Last updated: 2026-12-05
 
-StarClient is an unofficial client that connects directly from the Android
-device to TeamSpeak servers selected by the user. The maintainers do not
-operate an intermediary service for those connections.
+**StarClient** is an unofficial open-source client that connects directly from your Android device to TeamSpeak servers selected by you. The maintainers operate no intermediary server, telemetry pipeline, or backend service.
 
-## Data handled on the device
+## Data Handled Locally on Your Device
 
-- Server address, port, nickname, and server password remain in app/service
-  memory while needed for the active connection workflow. The project does not
-  deliberately persist them to app storage.
-- The generated TeamSpeak identity is encrypted locally with AES-GCM using a key
-  protected by Android Keystore.
-- Server and channel passwords are used only for the requested connection or
-  channel operation. A channel password needed for reconnection is retained in
-  foreground-service memory and is discarded when that service process ends.
-- Microphone audio is captured only while the selected microphone mode is
-  transmitting. It is encoded and sent directly to the connected server.
-- Incoming voice traffic is decoded and played locally. The app does not record
-  or archive voice traffic.
-- Per-user mute and volume preferences are stored locally and keyed by the
-  participant's stable TeamSpeak identity when available.
+- **Identity Vault (`starclient_identity`)**: Your TeamSpeak identity is generated locally and encrypted with AES-GCM backed by Android Keystore (`starclient_identity_v1`). Cloud backups of this store are explicitly disabled in `AndroidManifest.xml` (`allowBackup="false"`) and backup rules. You can manually export or import your identity string in Settings.
+- **Server Bookmarks (`starclient_servers`)**: Saved servers (name, host, port, nickname, optional password, favorite flag, and last connected timestamp) are stored locally in DataStore Preferences so you can reconnect quickly.
+- **App & Audio Settings (`starclient_settings`, `starclient_audio`)**: UI theme, accent color, language preference, default mic mode, VAD threshold, stream quality preset, and per-user local mute/volume settings are stored locally.
+- **In-Memory Session Data**: Active chat messages (`MAX_CHAT_HISTORY = 200`), incoming pokes, channel passwords used for reconnection, and live ping metrics exist **only in memory** during an active session and are discarded when the service disconnects or stops.
+- **Deep Links (`ts3server://`)**: Incoming `ts3server://` links are parsed locally to populate Quick Connect fields and are never transmitted externally except when you connect to the specified server.
+- **Live Audio & Video**: Microphone audio, camera video, and screen/system-audio streams are captured only while explicitly active and transmitted directly to the connected server / WebRTC peers. The app does not record or archive audio, video, or chat logs.
 
-## Data not collected by this project
+## Data Not Collected
 
-The app contains no analytics, advertising, telemetry, project-operated crash
-reporting, or project-operated backend. The maintainers therefore do not
-receive connection details, identities, audio, or usage events from the app.
-
-The TeamSpeak server operator, network provider, Android platform, device
-vendor, and any services used to obtain a build may process data under their own
-terms. Review the policies of the server and distribution channel you use.
+StarClient includes **no analytics, no advertising SDKs, no crash-reporting SDKs, and no project-operated servers**. Maintainers receive no connection details, identities, audio, video, or usage telemetry.
 
 ## Permissions
 
-The app requests network access to connect to servers, microphone access for
-voice transmission, Bluetooth/audio-device permissions for route selection,
-notification access for the foreground connection service, and the Android
-permissions required to keep that service active. Denying optional permissions
-may disable the related feature.
+The app requests network access for server connections, microphone (`RECORD_AUDIO`) for voice transmission, camera (`CAMERA`) and `MediaProjection` for optional video/screen sharing, Bluetooth/audio-device routing permissions, and notification/foreground-service permissions to keep active calls reliable in the background.
 
 ## Deletion
 
-Uninstalling the app removes its app-private per-user audio preferences and
-encrypted identity under normal Android behavior. Clearing the app's storage
-has the same effect. Data already received by a TeamSpeak server or other
-participants is outside the project's control.
+Uninstalling StarClient or clearing its app storage removes all locally stored bookmarks, preferences, and encrypted identity material. Data already sent to a TeamSpeak server or other participants is governed by that server's own policies.
 
-Privacy concerns that are not sensitive may be filed as repository issues.
-For sensitive reports, use the private process described in [SECURITY.md](SECURITY.md).
+For security vulnerabilities, follow [SECURITY.md](SECURITY.md).

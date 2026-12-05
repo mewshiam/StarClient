@@ -24,20 +24,32 @@ StarClient incorporates or depends on the following open-source software. Each c
 ## libopus
 
 - Project: [Xiph.Org Opus](https://opus-codec.org/)
-- Package version: 1.3.1
+- Package version: `1.3.1` (`com.fpliu.ndk.pkg.prefab.android.21:opus`)
 - License: BSD 3-Clause
 - License text: [app/src/main/assets/licenses/libopus.txt](app/src/main/assets/licenses/libopus.txt)
 
 ## RNNoise
 
 - Project: [Xiph.Org RNNoise](https://gitlab.xiph.org/xiph/rnnoise)
-- Model/source release: v0.2, vendored from revision `904a876d`
+- Model/source release: `v0.2`, vendored from revision `904a876d`
 - License: BSD 3-Clause
 - License text: [app/src/main/assets/licenses/rnnoise.txt](app/src/main/assets/licenses/rnnoise.txt)
 - Vendored provenance: [audio-opus/src/main/cpp/third_party/rnnoise/VERSION.md](audio-opus/src/main/cpp/third_party/rnnoise/VERSION.md)
 
-## Android and Kotlin libraries
+## DeepFilterNet for Android
 
-The project depends on AndroidX, AppCompat, Jetpack Compose, Material Icons, SplashScreen, Kotlin, and kotlinx.coroutines components distributed under the Apache License 2.0. Exact versions are declared in `gradle/libs.versions.toml`.
+- Project: [kaleyravideo/android-deepfilternet](https://github.com/KaleyraVideo/android-deepfilternet) / [Rikorose/DeepFilterNet](https://github.com/Rikorose/DeepFilterNet)
+- Artifact version: `0.0.8` (`io.github.kaleyravideo:android-deepfilternet`)
+- License: Apache License 2.0 / MIT (per upstream DeepFilterNet dual licensing)
+
+## Stream WebRTC Android
+
+- Project: [GetStream/webrtc-android](https://github.com/GetStream/webrtc-android)
+- Artifact version: `1.3.10` (`io.getstream:stream-webrtc-android`)
+- License: Apache License 2.0 / WebRTC BSD 3-Clause
+
+## AndroidX, Jetpack Compose & Kotlin Libraries
+
+The project depends on AndroidX (`core-ktx`, `appcompat`, `core-splashscreen`, `activity-compose`, `navigation-compose`, `lifecycle`, `datastore-preferences`), Jetpack Compose, Material Design 3, Material Icons Extended, Kotlin, and `kotlinx.coroutines`, distributed under the Apache License 2.0. Exact versions are declared in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 
 No TeamSpeak artwork, logos, or proprietary client source code is included in this repository.

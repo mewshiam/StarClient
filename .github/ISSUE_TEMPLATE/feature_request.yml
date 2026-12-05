@@ -1,5 +1,5 @@
 name: Feature request
-description: Propose a focused improvement to TS3 Mobile.
+description: Propose a focused improvement to StarClient.
 title: "[Feature]: "
 labels: [enhancement]
 body:
@@ -14,7 +14,7 @@ body:
     id: proposal
     attributes:
       label: Proposed behavior
-      description: Describe the interaction and expected result.
+      description: Describe the interaction, UI/RTL considerations, and expected result.
     validations:
       required: true
   - type: textarea
@@ -28,5 +28,5 @@ body:
       options:
         - label: This request does not include private server or participant data.
           required: true
-        - label: I understand this is an unofficial experimental client.
+        - label: I understand this is an unofficial community client for TeamSpeak 6.
           required: true
