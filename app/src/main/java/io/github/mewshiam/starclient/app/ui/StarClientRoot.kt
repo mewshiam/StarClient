@@ -114,7 +114,8 @@ fun StarClientRoot(
 ) {
     if (isInPip) {
         val stream = serviceState.watchingStreams.lastOrNull()
-        val videoTrack = stream?.let { webRtcManager?.remoteVideoTracks?.value?.get(it.streamId) }
+        val remoteVideoTracks = webRtcManager?.remoteVideoTracks?.collectAsStateWithLifecycle()?.value.orEmpty()
+        val videoTrack = stream?.let { remoteVideoTracks[it.streamId] }
         Box(
             modifier = Modifier
                 .fillMaxSize()
