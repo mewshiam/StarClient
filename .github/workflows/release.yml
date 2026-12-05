@@ -45,9 +45,11 @@ jobs:
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         run: |
-          if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
-            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > starclient-release.jks
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "RELEASE_KEYSTORE_BASE64 secret is missing; refusing to sign a release with an ephemeral debug keystore." >&2
+            exit 1
           fi
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > starclient-release.jks
 
       - name: Run tests and assemble Release APK
         env:
@@ -80,7 +82,10 @@ jobs:
               exit 1
             fi
             cp "$SRC" "release-apks/StarClient-${TAG}-${abi}.apk"
+            "${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --print-certs "release-apks/StarClient-${TAG}-${abi}.apk"
           done
+          SIGNER_SHA256=$("${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --print-certs "release-apks/StarClient-${TAG}-universal.apk" | grep "Signer #1 certificate SHA-256 digest:" | awk '{print $NF}')
+          echo "SIGNER_SHA256=${SIGNER_SHA256}" >> $GITHUB_ENV
           ls -lh release-apks/
 
       - name: Generate Release Notes
@@ -103,6 +108,9 @@ jobs:
           - **Channels, Text Chat & Pokes**: Server/Channel/Direct chat, pokes, away status, live ping diagnostics, and `ts3server://` deep links.
           - **WebRTC Camera & Screen Sharing**: Portrait/landscape adaptive camera, screen share with internal system audio (Android 10+), fullscreen zoom, and Picture-in-Picture.
           - **Multi-Language & Full RTL**: Focused English and Persian (فارسی) support alongside Arabic, German, Spanish, French, Turkish, and Russian.
+
+          ### Signing Verification
+          - All APKs are signed with StarClient's persistent release key (`SHA-256`: `${{ env.SIGNER_SHA256 }}`), enabling seamless in-place updates for future releases without uninstalling.
           EOF
 
       - name: Publish GitHub Release
