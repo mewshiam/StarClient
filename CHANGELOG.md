@@ -65,6 +65,9 @@ All notable changes to **StarClient** are documented in this file.
 ### Upstream Foundation
 - Built upon [`astrum-go/astrum-ts6`](https://github.com/astrum-go/astrum-ts6) (`0.9.0-m8` + WebRTC video/screen sharing + neural denoising), [`monet4070/ts3-mobile`](https://github.com/monet4070/ts3-mobile), and [`Manevolent/ts3j`](https://github.com/Manevolent/ts3j).
 
+[1.0.5]: https://github.com/mewshiam/StarClient/compare/v1.0.4...v1.0.5
+[1.0.4]: https://github.com/mewshiam/StarClient/compare/v1.0.3...v1.0.4
+[1.0.3]: https://github.com/mewshiam/StarClient/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/mewshiam/StarClient/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/mewshiam/StarClient/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/mewshiam/StarClient/releases/tag/v1.0.0
