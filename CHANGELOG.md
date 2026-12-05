@@ -2,6 +2,12 @@
 
 All notable changes to **StarClient** are documented in this file.
 
+## [1.0.2] - 2026-12-05
+
+### Fixed
+- **TeaSpeak Handshake Key-Transition ACK (`Problem reading ACK` / `mac check in EAX failed`)**: Ignored transient `InvalidCipherTextException` decryption noise on pre-`CONNECTED` transition ACKs so servers such as `TeaSpeak 1.5.6` (`tssv.ir`) do not emit a premature `Connection Error` during `clientek` cipher handoff.
+- **Fast DNS SRV Fallback**: Stopped retrying fallback DNS servers after an authoritative `HOST_NOT_FOUND` / `TYPE_NOT_FOUND` SRV answer, and reduced per-resolver query timeout to `1s`.
+
 ## [1.0.1] - 2026-12-05
 
 ### Fixed
@@ -37,5 +43,6 @@ All notable changes to **StarClient** are documented in this file.
 ### Upstream Foundation
 - Built upon [`astrum-go/astrum-ts6`](https://github.com/astrum-go/astrum-ts6) (`0.9.0-m8` + WebRTC video/screen sharing + neural denoising), [`monet4070/ts3-mobile`](https://github.com/monet4070/ts3-mobile), and [`Manevolent/ts3j`](https://github.com/Manevolent/ts3j).
 
+[1.0.2]: https://github.com/mewshiam/StarClient/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/mewshiam/StarClient/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/mewshiam/StarClient/releases/tag/v1.0.0

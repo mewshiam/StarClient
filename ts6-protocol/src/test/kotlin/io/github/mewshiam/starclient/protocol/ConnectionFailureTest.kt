@@ -2,6 +2,8 @@
 
 import com.github.manevolent.ts3j.command.CommandException
 import com.github.manevolent.ts3j.command.CommandProcessException
+import com.github.manevolent.ts3j.protocol.client.ClientConnectionState
+import org.bouncycastle.crypto.InvalidCipherTextException
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -32,6 +34,23 @@ class ConnectionFailureTest {
         assertTrue(
             CommandProcessException("too many clones already connected")
                 .isRetryableConnectionFailure(),
+        )
+    }
+
+    @Test
+    fun transientHandshakeAckDecryptErrorsAreIgnoredBeforeConnected() {
+        val ackDecryptErr = Exception(
+            "Problem reading ACK",
+            IOException("failed to decrypt ACK", InvalidCipherTextException("mac check in EAX failed")),
+        )
+        assertTrue(isTransientHandshakeDecryptError(ackDecryptErr, ClientConnectionState.CONNECTING))
+        assertTrue(isTransientHandshakeDecryptError(ackDecryptErr, ClientConnectionState.RETRIEVING_DATA))
+        assertFalse(isTransientHandshakeDecryptError(ackDecryptErr, ClientConnectionState.CONNECTED))
+        assertFalse(
+            isTransientHandshakeDecryptError(
+                SecurityException("invalid proof signature"),
+                ClientConnectionState.CONNECTING,
+            ),
         )
     }
 }

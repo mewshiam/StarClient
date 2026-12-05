@@ -27,8 +27,10 @@ import com.github.manevolent.ts3j.protocol.packet.PacketBody0Voice
 import com.github.manevolent.ts3j.protocol.packet.PacketBody1VoiceWhisper
 import com.github.manevolent.ts3j.protocol.packet.PacketBody2Command
 import com.github.manevolent.ts3j.protocol.PacketKind
+import com.github.manevolent.ts3j.protocol.client.ClientConnectionState
 import com.github.manevolent.ts3j.protocol.socket.client.AbstractTeamspeakClientSocket
 import com.github.manevolent.ts3j.protocol.socket.client.LocalTeamspeakClientSocket
+import org.bouncycastle.crypto.InvalidCipherTextException
 import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -89,6 +91,10 @@ class Ts3jSessionClient(
         client.setMicrophone(voiceSource?.toMicrophone())
         client.setExceptionHandler { error ->
             if (token == generation.get()) {
+                if (isTransientHandshakeDecryptError(error, client.state)) {
+                    logFailure("transient handshake packet read failure", error)
+                    return@setExceptionHandler
+                }
                 asynchronousFailure.compareAndSet(null, error)
                 logFailure("background protocol failure", error)
                 emitStatus(
@@ -859,6 +865,21 @@ class Ts3jSessionClient(
 }
 
 private const val MAX_PING_SECONDS = 9.999
+
+internal fun isTransientHandshakeDecryptError(
+    error: Throwable,
+    connectionState: ClientConnectionState?,
+): Boolean {
+    if (connectionState == ClientConnectionState.CONNECTED) return false
+    val msg = error.message.orEmpty()
+    if (!msg.startsWith("Problem reading ")) return false
+    var cursor: Throwable? = error
+    while (cursor != null) {
+        if (cursor is InvalidCipherTextException) return true
+        cursor = cursor.cause
+    }
+    return false
+}
 
 internal fun rawSecondsToPingMs(
     rawSeconds: Double?,

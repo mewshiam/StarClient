@@ -18,7 +18,7 @@ data class ResolvedEndpoint(
 object ServerEndpointResolver {
     const val DEFAULT_TS3_PORT = 9987
     private const val TSDNS_TCP_TIMEOUT_MS = 1500
-    private const val DNS_QUERY_TIMEOUT_SEC = 2
+    private const val DNS_QUERY_TIMEOUT_SEC = 1
     private val FALLBACK_DNS_SERVERS = listOf("1.1.1.1", "8.8.8.8")
     private val IPV4_REGEX = Regex("""^\d{1,3}(\.\d{1,3}){3}$""")
 
@@ -108,17 +108,17 @@ object ServerEndpointResolver {
 
     fun lookupSrvRecords(serviceDomain: String, dnsServers: List<String>): List<ResolvedEndpoint> {
         for (dnsIp in dnsServers) {
-            val records = runCatching {
+            val lookup = runCatching {
                 val resolver = SimpleResolver(dnsIp).apply {
                     setTimeout(DNS_QUERY_TIMEOUT_SEC)
                 }
-                val lookup = Lookup(serviceDomain, Type.SRV).apply {
+                Lookup(serviceDomain, Type.SRV).apply {
                     setResolver(resolver)
                     setCache(null)
                 }
-                lookup.run()
-            }.getOrNull()
+            }.getOrNull() ?: continue
 
+            val records = runCatching { lookup.run() }.getOrNull()
             if (!records.isNullOrEmpty()) {
                 val parsed = records
                     .filterIsInstance<SRVRecord>()
@@ -132,6 +132,9 @@ object ServerEndpointResolver {
                     }
                     .filter { it.host.isNotBlank() }
                 if (parsed.isNotEmpty()) return parsed
+            }
+            if (lookup.result == Lookup.HOST_NOT_FOUND || lookup.result == Lookup.TYPE_NOT_FOUND) {
+                return emptyList()
             }
         }
         return emptyList()
