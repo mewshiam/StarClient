@@ -80,6 +80,8 @@ class TeamSpeakService : Service() {
     private val suppressionModePreferenceState = SuppressionModePreferenceState()
     private val state = mutableState.asStateFlow()
     private val binder = SessionBinder()
+    private val pendingChatLock = Any()
+    private val pendingOutgoingChats = ArrayDeque<PendingOutgoingChat>()
 
     private lateinit var identityVault: IdentityVault
     private lateinit var audioPreferences: AudioPreferences
@@ -495,6 +497,12 @@ class TeamSpeakService : Service() {
 
         override fun onChatMessage(message: ChatMessage) {
             if (!isListenerActive(this)) return
+            if (message.isOwn) {
+                val echoedOwn = synchronized(pendingChatLock) {
+                    consumeMatchingOutgoingEchoLocked(message, System.currentTimeMillis())
+                }
+                if (echoedOwn) return
+            }
             mutableState.update { current ->
                 val updatedMessages = (current.chatMessages + message).takeLast(MAX_CHAT_HISTORY)
                 val addServerUnread = if (!message.isOwn && message.target == ChatTarget.SERVER) 1 else 0
@@ -1699,26 +1707,42 @@ class TeamSpeakService : Service() {
             val trimmed = message.trim()
             if (trimmed.isEmpty()) return
             serviceScope.launch {
+                val ownId = mutableState.value.snapshot.ownClientId ?: 0
+                val ownName = mutableState.value.snapshot.participants
+                    .firstOrNull { it.id == ownId }?.nickname ?: "StarClient"
+                val resolvedTargetId = if (target == ChatTarget.CHANNEL && targetId == 0) {
+                    mutableState.value.snapshot.currentChannelId ?: 0
+                } else targetId
+                val msg = ChatMessage(
+                    target = target,
+                    targetId = resolvedTargetId,
+                    senderId = ownId,
+                    senderName = ownName,
+                    message = trimmed,
+                    isOwn = true,
+                )
+                val pending = PendingOutgoingChat(
+                    target = target,
+                    targetId = resolvedTargetId,
+                    message = trimmed,
+                    timestampMs = System.currentTimeMillis(),
+                )
+                synchronized(pendingChatLock) {
+                    pendingOutgoingChats.addLast(pending)
+                }
+                mutableState.update { current ->
+                    current.copy(chatMessages = (current.chatMessages + msg).takeLast(MAX_CHAT_HISTORY))
+                }
                 runCatching {
                     sessionMutex.withLock {
-                        session?.sendTextMessage(target, targetId, trimmed)
+                        session?.sendTextMessage(target, resolvedTargetId, trimmed)
                     }
-                    val ownId = mutableState.value.snapshot.ownClientId ?: 0
-                    val ownName = mutableState.value.snapshot.participants
-                        .firstOrNull { it.id == ownId }?.nickname ?: "StarClient"
-                    val resolvedTargetId = if (target == ChatTarget.CHANNEL && targetId == 0) {
-                        mutableState.value.snapshot.currentChannelId ?: 0
-                    } else targetId
-                    val msg = ChatMessage(
-                        target = target,
-                        targetId = resolvedTargetId,
-                        senderId = ownId,
-                        senderName = ownName,
-                        message = trimmed,
-                        isOwn = true,
-                    )
+                }.onFailure {
+                    synchronized(pendingChatLock) {
+                        pendingOutgoingChats.remove(pending)
+                    }
                     mutableState.update { current ->
-                        current.copy(chatMessages = (current.chatMessages + msg).takeLast(MAX_CHAT_HISTORY))
+                        current.copy(chatMessages = current.chatMessages.filterNot { it.id == msg.id })
                     }
                 }
             }
@@ -1857,6 +1881,31 @@ class TeamSpeakService : Service() {
         ) : AttemptResult
     }
 
+    private fun consumeMatchingOutgoingEchoLocked(message: ChatMessage, nowMs: Long): Boolean {
+        while (
+            pendingOutgoingChats.isNotEmpty() &&
+            nowMs - pendingOutgoingChats.first().timestampMs > PENDING_CHAT_ECHO_TTL_MS
+        ) {
+            pendingOutgoingChats.removeFirst()
+        }
+        val normalizedIncoming = message.message.trim()
+        val matchIndex = pendingOutgoingChats.indexOfFirst { pending ->
+            pending.target == message.target &&
+                pending.message == normalizedIncoming &&
+                (pending.target != ChatTarget.PRIVATE || message.targetId <= 0 || pending.targetId == message.targetId)
+        }
+        if (matchIndex < 0) return false
+        pendingOutgoingChats.removeAt(matchIndex)
+        return true
+    }
+
+    private data class PendingOutgoingChat(
+        val target: ChatTarget,
+        val targetId: Int,
+        val message: String,
+        val timestampMs: Long,
+    )
+
     private data class ChannelTarget(
         val id: Int,
         val password: String,
@@ -1877,6 +1926,7 @@ class TeamSpeakService : Service() {
         private const val NOTIFICATION_ID = 4103
         private const val STABLE_CONNECTION_MS = 30_000L
         private const val DIAGNOSTICS_POLL_INTERVAL_MS = 3_000L
+        private const val PENDING_CHAT_ECHO_TTL_MS = 15_000L
         private const val MAX_CHAT_HISTORY = 200
         private const val MAX_PARTICIPANT_VOLUME_PERCENT = 200
         private val foregroundPhases = setOf(

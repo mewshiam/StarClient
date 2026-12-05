@@ -57,6 +57,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -68,11 +69,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.mewshiam.starclient.app.R
 import io.github.mewshiam.starclient.app.service.ParticipantAudioSettings
@@ -82,9 +86,12 @@ import io.github.mewshiam.starclient.app.ui.components.LtrText
 import io.github.mewshiam.starclient.app.ui.components.ParticipantAvatar
 import io.github.mewshiam.starclient.app.ui.components.localizedTitle
 import io.github.mewshiam.starclient.app.ui.theme.LocalStarColors
+import io.github.mewshiam.starclient.protocol.ChannelSpacer
+import io.github.mewshiam.starclient.protocol.ChannelSpacerStyle
 import io.github.mewshiam.starclient.protocol.ChannelTree
 import io.github.mewshiam.starclient.protocol.Ts3Channel
 import io.github.mewshiam.starclient.protocol.Ts3Participant
+import io.github.mewshiam.starclient.protocol.parseChannelSpacer
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -125,7 +132,8 @@ fun ChannelsTab(
     val visibleRows = remember(channelRows, participantsByChannel, query, collapsedChannelIds.toMap()) {
         if (query.isNotEmpty()) {
             channelRows.filter { row ->
-                row.channel.name.lowercase().contains(query) ||
+                val label = parseChannelSpacer(row.channel.name)?.text ?: row.channel.name
+                label.lowercase().contains(query) ||
                     (participantsByChannel[row.channel.id]?.any {
                         it.nickname.lowercase().contains(query)
                     } == true)
@@ -241,13 +249,15 @@ fun ChannelsTab(
                     val channel = row.channel
                     val isCurrent = channel.id == state.snapshot.currentChannelId
                     val isCollapsed = collapsedChannelIds[channel.id] == true
+                    val spacer = parseChannelSpacer(channel.name)
+                    val channelLabel = spacer?.text ?: channel.name
                     val channelParticipants = participantsByChannel[channel.id].orEmpty()
                     val filteredParticipants = if (query.isEmpty()) {
                         channelParticipants
                     } else {
                         channelParticipants.filter {
                             it.nickname.lowercase().contains(query) ||
-                                channel.name.lowercase().contains(query)
+                                channelLabel.lowercase().contains(query)
                         }
                     }
 
@@ -260,6 +270,29 @@ fun ChannelsTab(
                             } else {
                                 onJoinChannel(channel.id, "")
                             }
+                        }
+
+                        if (spacer != null) {
+                            ChannelSpacerRow(
+                                spacer = spacer,
+                                compactMode = compactMode,
+                                hasChildren = hasChildren,
+                                isCollapsed = isCollapsed,
+                                participantCount = filteredParticipants.size,
+                                isCurrent = isCurrent,
+                                modifier = Modifier.padding(start = indentDp),
+                                onToggleCollapse = {
+                                    if (hasChildren && !singleTapJoin) {
+                                        collapsedChannelIds[channel.id] = !isCollapsed
+                                    } else if (hasChildren) {
+                                        joinAction()
+                                    }
+                                },
+                                onDoubleClick = {
+                                    if (hasChildren) joinAction()
+                                },
+                            )
+                            return@item
                         }
 
                         Surface(
@@ -753,4 +786,143 @@ fun ChannelsTab(
             },
         )
     }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ChannelSpacerRow(
+    spacer: ChannelSpacer,
+    compactMode: Boolean,
+    hasChildren: Boolean,
+    isCollapsed: Boolean,
+    participantCount: Int,
+    isCurrent: Boolean,
+    modifier: Modifier = Modifier,
+    onToggleCollapse: () -> Unit,
+    onDoubleClick: () -> Unit,
+) {
+    val starColors = LocalStarColors.current
+    val clickableModifier = if (hasChildren) {
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .combinedClickable(
+                onClick = onToggleCollapse,
+                onDoubleClick = onDoubleClick,
+            )
+    } else {
+        modifier.fillMaxWidth()
+    }
+
+    if (spacer.style == ChannelSpacerStyle.EMPTY && !hasChildren) {
+        Spacer(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(if (compactMode) 8.dp else 12.dp),
+        )
+        return
+    }
+
+    Row(
+        modifier = clickableModifier.padding(
+            horizontal = 8.dp,
+            vertical = if (compactMode) 4.dp else 6.dp,
+        ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (hasChildren) {
+            Icon(
+                imageVector = if (isCollapsed) Icons.Filled.ExpandMore else Icons.Filled.ExpandLess,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.Center,
+            ) {
+                val textColor = if (isCurrent) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+
+                when (spacer.style) {
+                    ChannelSpacerStyle.SOLID_LINE -> {
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f),
+                        )
+                    }
+
+                    ChannelSpacerStyle.DOTTED_LINE -> SpacerRepeatedLine("· ", textColor)
+                    ChannelSpacerStyle.DASH_DOT_LINE -> SpacerRepeatedLine("— · ", textColor)
+                    ChannelSpacerStyle.DASH_DOT_DOT_LINE -> SpacerRepeatedLine("— · · ", textColor)
+                    ChannelSpacerStyle.REPEAT -> SpacerRepeatedLine(spacer.text, textColor)
+                    ChannelSpacerStyle.EMPTY -> Spacer(modifier = Modifier.height(6.dp))
+                    ChannelSpacerStyle.START,
+                    ChannelSpacerStyle.CENTER,
+                    ChannelSpacerStyle.END -> {
+                        val align = when (spacer.style) {
+                            ChannelSpacerStyle.CENTER -> TextAlign.Center
+                            ChannelSpacerStyle.END -> TextAlign.End
+                            else -> TextAlign.Start
+                        }
+                        Text(
+                            text = spacer.text,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = textColor,
+                            textAlign = align,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+
+        if (participantCount > 0) {
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = starColors.cardElevated,
+            ) {
+                LtrText(
+                    text = participantCount.toString(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpacerRepeatedLine(
+    pattern: String,
+    color: androidx.compose.ui.graphics.Color,
+) {
+    if (pattern.isEmpty()) return
+    val repeated = remember(pattern) {
+        buildString {
+            while (length < 180) {
+                append(pattern)
+            }
+        }
+    }
+    Text(
+        text = repeated,
+        style = MaterialTheme.typography.labelMedium,
+        color = color.copy(alpha = 0.8f),
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Clip,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }

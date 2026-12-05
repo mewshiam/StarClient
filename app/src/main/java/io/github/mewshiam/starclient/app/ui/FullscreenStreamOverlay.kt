@@ -1,7 +1,7 @@
 ﻿package io.github.mewshiam.starclient.app.ui
 
-import android.app.Activity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -48,7 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,7 +75,7 @@ fun FullscreenStreamOverlay(
     onToggleOrientation: (Boolean) -> Unit,
     isLandscape: Boolean,
 ) {
-    val activity = LocalContext.current as? Activity
+    val activity = LocalActivity.current
     var showHud by remember { mutableStateOf(true) }
     var scalingType by remember { mutableStateOf(RendererCommon.ScalingType.SCALE_ASPECT_FIT) }
     var currentZoom by remember { mutableFloatStateOf(1f) }
