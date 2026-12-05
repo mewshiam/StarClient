@@ -1,10 +1,10 @@
-plugins {
+﻿plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
 }
 
 android {
-    namespace = "br.app.astrum.ts6.audio.opus"
+    namespace = "io.github.mewshiam.starclient.audio.opus"
     compileSdk = 35
     ndkVersion = "27.0.12077973"
 

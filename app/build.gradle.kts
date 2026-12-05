@@ -1,15 +1,15 @@
-plugins {
+﻿plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
 android {
-    namespace = "br.app.astrum.ts6.app"
+    namespace = "io.github.mewshiam.starclient.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "br.app.astrum.ts6"
+        applicationId = "io.github.mewshiam.starclient"
         minSdk = 26
         targetSdk = 35
         versionCode = 10
@@ -25,13 +25,13 @@ android {
             val keystoreFile = if (!keystorePath.isNullOrBlank()) {
                 file(keystorePath)
             } else {
-                rootProject.file("astrum-release.jks")
+                rootProject.file("starclient-release.jks")
             }
             if (keystoreFile.exists()) {
                 storeFile = keystoreFile
-                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD") ?: "astrumts6community"
-                keyAlias = System.getenv("RELEASE_KEY_ALIAS") ?: "astrum"
-                keyPassword = System.getenv("RELEASE_KEY_PASSWORD") ?: "astrumts6community"
+                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD") ?: "starclientcommunity"
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS") ?: "starclient"
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD") ?: "starclientcommunity"
             }
         }
     }
@@ -87,7 +87,10 @@ dependencies {
     implementation(libs.stream.webrtc)
 
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

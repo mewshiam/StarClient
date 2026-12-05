@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App & Notifications -->
+    <string name="app_name">StarClient</string>
+    <string name="app_tagline">کلاینت مدرن تیم‌اسپیک ۶</string>
+    <string name="notification_channel_name">اتصال صوتی StarClient</string>
+    <string name="notification_connecting">در حال اتصال به %1$s</string>
+    <string name="notification_reconnecting">در حال اتصال مجدد به %1$s</string>
+    <string name="notification_disconnecting">در حال قطع اتصال از %1$s</string>
+    <string name="notification_microphone_active">میکروفون فعال · %1$s · %2$d نفر آنلاین</string>
+    <string name="notification_streaming_screen">پخش زنده صفحه · %1$d بیننده</string>
+    <string name="notification_streaming_camera">پخش زنده دوربین · %1$d بیننده</string>
+    <plurals name="notification_connected">
+        <item quantity="one">متصل به %1$s · %2$d نفر آنلاین</item>
+        <item quantity="other">متصل به %1$s · %2$d نفر آنلاین</item>
+    </plurals>
+    <string name="notification_disconnect">قطع اتصال</string>
+    <string name="notification_stop_stream">توقف پخش</string>
+    <string name="notification_mute_mic">بستن میکروفون</string>
+    <string name="notification_unmute_mic">باز کردن میکروفون</string>
+    <string name="notification_deafen">بی‌صدا کردن خروجی</string>
+    <string name="notification_undeafen">فعال کردن صدا</string>
+
+    <!-- Service Messages -->
+    <string name="service_connection_failed">خطا در اتصال: %1$s</string>
+    <string name="service_reconnect_failed">خطا در اتصال مجدد: %1$s</string>
+    <string name="service_connection_interrupted">ارتباط قطع شد؛ در حال آماده‌سازی اتصال مجدد: %1$s</string>
+    <string name="service_waiting_for_network">شبکه در دسترس نیست؛ در انتظار اتصال مجدد</string>
+    <string name="service_reconnect_countdown">تلاش مجدد تا %1$d ثانیه دیگر (تلاش %2$d)</string>
+    <string name="service_reconnect_attempt">در حال اتصال مجدد (تلاش %1$d)</string>
+    <string name="service_not_connected">به سرور متصل نیستید</string>
+    <string name="service_session_unavailable">نشست در دسترس نیست</string>
+    <string name="service_restore_channel_failed">بازیابی کانال ناموفق بود: %1$s</string>
+    <string name="service_channel_switch_failed">تغییر کانال ناموفق بود: %1$s</string>
+    <string name="service_network_lost">اتصال شبکه قطع شد</string>
+    <string name="service_mic_permission_required">برای ارسال صدا مجوز میکروفون لازم است</string>
+    <string name="service_mic_permission_denied">مجوز میکروفون رد شد</string>
+    <string name="service_mic_start_failed">راه‌اندازی میکروفون ناموفق بود: %1$s</string>
+    <string name="service_mic_failure">خطای میکروفون: %1$s</string>
+    <string name="service_client_fallback">کاربر %1$d</string>
+
+    <!-- Navigation & Common -->
+    <string name="nav_servers">سرورها</string>
+    <string name="nav_quick_connect">اتصال سریع</string>
+    <string name="nav_settings">تنظیمات</string>
+    <string name="tab_channels">کانال‌ها</string>
+    <string name="tab_chat">گفتگو</string>
+    <string name="tab_streams">پخش زنده</string>
+    <string name="action_connect">اتصال</string>
+    <string name="action_disconnect">قطع اتصال</string>
+    <string name="action_cancel">لغو</string>
+    <string name="action_save">ذخیره</string>
+    <string name="action_save_and_connect">ذخیره و اتصال</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_edit">ویرایش</string>
+    <string name="action_duplicate">کپی</string>
+    <string name="action_copy_link">کپی لینک ts3server</string>
+    <string name="action_close">بستن</string>
+    <string name="action_confirm">تایید</string>
+    <string name="action_start">شروع</string>
+    <string name="action_back">بازگشت</string>
+    <string name="action_copied">در حافظه کپی شد</string>
+
+    <!-- Statuses -->
+    <string name="status_disconnected">قطع شده</string>
+    <string name="status_connecting">در حال اتصال</string>
+    <string name="status_reconnecting">اتصال مجدد</string>
+    <string name="status_connected">متصل</string>
+    <string name="status_disconnecting">در حال قطع</string>
+    <string name="status_error">خطای اتصال</string>
+    <string name="ping_ms">%1$d ms</string>
+    <string name="online_count">%1$d آنلاین</string>
+
+    <!-- Home / Servers / Quick Connect -->
+    <string name="servers_search_hint">جستجوی سرورها…</string>
+    <string name="servers_empty_title">سروری ذخیره نشده است</string>
+    <string name="servers_empty_subtitle">سرورهای تیم‌اسپیک ۶ دلخواه خود را اضافه کنید یا از اتصال سریع استفاده نمایید.</string>
+    <string name="servers_add_button">افزودن سرور</string>
+    <string name="server_edit_title">ویرایش سرور</string>
+    <string name="server_new_title">سرور جدید</string>
+    <string name="server_default_name">سرور تیم‌اسپیک</string>
+    <string name="server_favorite_toggle">تغییر وضعیت برگزیده</string>
+    <string name="server_last_connected">آخرین اتصال: %1$s</string>
+    <string name="server_never_connected">هنوز متصل نشده</string>
+    <string name="field_server_name">نام سرور (اختیاری)</string>
+    <string name="field_server_name_hint">مثلاً تیم صوتی</string>
+    <string name="field_host">نشانی سرور / IP</string>
+    <string name="field_host_hint">voice.example.com</string>
+    <string name="field_port">پورت</string>
+    <string name="field_nickname">نام مستعار</string>
+    <string name="field_password">گذرواژه سرور (اختیاری)</string>
+    <string name="field_save_to_bookmarks">ذخیره در فهرست سرورها</string>
+    <string name="err_host_required">نشانی سرور الزامی است</string>
+    <string name="err_invalid_port">پورت باید بین ۱ تا ۶۵۵۳۵ باشد</string>
+    <string name="err_invalid_nickname">نام مستعار باید بین ۳ تا ۳۰ نویسه باشد</string>
+    <string name="connecting_banner_title">در حال اتصال به %1$s…</string>
+    <string name="reconnecting_banner_title">در حال اتصال مجدد به %1$s…</string>
+    <string name="disconnect_confirm_title">قطع اتصال از سرور؟</string>
+    <string name="disconnect_confirm_body">از %1$s خارج می‌شوید و پخش‌های فعال متوقف خواهند شد.</string>
+
+    <!-- Channels & Participants -->
+    <string name="channels_search_hint">فیلتر کانال‌ها یا کاربران…</string>
+    <string name="channels_jump_to_mine">کانال من</string>
+    <string name="channels_empty">کانالی در دسترس نیست</string>
+    <string name="channel_password_title">گذرواژه کانال</string>
+    <string name="channel_password_label">گذرواژه را برای %1$s وارد کنید</string>
+    <string name="channel_join">ورود</string>
+    <string name="channel_double_tap_hint">دوبار لمس برای ورود · یک‌بار لمس برای باز/بسته کردن</string>
+    <string name="channel_single_tap_hint">برای ورود به کانال لمس کنید</string>
+    <string name="participant_you">شما</string>
+    <string name="participant_away">غایب</string>
+    <string name="participant_muted_local">بی‌صدا شده</string>
+    <string name="participant_volume_label">بلندی صدای پخش</string>
+    <string name="participant_reset_volume">بازنشانی ۱۰۰٪</string>
+    <string name="participant_mute_local">بی‌صدا کردن برای خودتان</string>
+    <string name="participant_unmute_local">وصل کردن صدا</string>
+    <string name="participant_send_dm">پیام خصوصی</string>
+    <string name="participant_poke">تلنگر (Poke)</string>
+    <string name="participant_kick_channel">اخراج از کانال</string>
+    <string name="participant_kick_server">اخراج از سرور</string>
+    <string name="participant_uid_label">شناسه یکتا</string>
+    <string name="participant_watch_stream">تماشای %1$s</string>
+
+    <!-- User Status / Away / Nickname / Poke -->
+    <string name="away_set_title">وضعیت غیبت (Away)</string>
+    <string name="away_toggle_label">تنظیم به عنوان غایب</string>
+    <string name="away_message_hint">پیام غیبت (اختیاری)</string>
+    <string name="nickname_edit_title">تغییر نام مستعار</string>
+    <string name="poke_dialog_title">تلنگر به %1$s</string>
+    <string name="poke_message_hint">پیام…</string>
+    <string name="poke_received_title">تلنگر از طرف %1$s</string>
+    <string name="poke_empty_message">(بدون پیام)</string>
+    <string name="kick_reason_default">اخراج توسط StarClient</string>
+
+    <!-- Voice & Audio Control Dock -->
+    <string name="audio_dock_header">صدا و میکروفون</string>
+    <string name="mic_mode_off">بی‌صدا</string>
+    <string name="mic_mode_ptt">فشار برای صحبت</string>
+    <string name="mic_mode_vad">تشخیص صدا</string>
+    <string name="mic_mode_continuous">همیشه فعال</string>
+    <string name="ptt_hold_to_talk">نگه دارید تا صحبت کنید</string>
+    <string name="ptt_transmitting">در حال ارسال صدا…</string>
+    <string name="vad_listening">تشخیص خودکار صدا فعال است</string>
+    <string name="vad_speaking">در حال صحبت</string>
+    <string name="vad_threshold_label">حساسیت تشخیص صدا</string>
+    <string name="mic_input_meter">سطح ورودی میکروفون</string>
+    <string name="audio_deafen">قطع صدای دریافتی</string>
+    <string name="audio_route_label">خروجی صدا</string>
+    <string name="audio_route_speaker">بلندگو</string>
+    <string name="audio_route_earpiece">گوشی تلفن</string>
+    <string name="audio_route_bluetooth">بلوتوث</string>
+    <string name="audio_route_wired">هدفون سیمی</string>
+    <string name="audio_route_usb">صدای USB</string>
+    <string name="suppression_label">کاهش نویز هوش مصنوعی</string>
+    <string name="suppression_star_clarity">شفافیت StarClient</string>
+    <string name="suppression_deepfilter">هوش مصنوعی DeepFilterNet</string>
+    <string name="suppression_rnnoise">RNNoise v0.2</string>
+    <string name="suppression_android">فیلتر اندروید</string>
+    <string name="suppression_both">RNNoise + اندروید</string>
+    <string name="suppression_off">خاموش</string>
+
+    <!-- Chat -->
+    <string name="chat_target_server">سرور</string>
+    <string name="chat_target_channel">کانال</string>
+    <string name="chat_target_direct">خصوصی</string>
+    <string name="chat_empty_title">هنوز پیامی نیست</string>
+    <string name="chat_empty_subtitle">پیام‌های سرور، کانال یا گفتگوی خصوصی در اینجا نمایش داده می‌شوند.</string>
+    <string name="chat_select_peer_hint">برای شروع گفتگوی خصوصی یک کاربر را از تب کانال‌ها انتخاب کنید یا از گفتگوهای زیر برگزینید.</string>
+    <string name="chat_composer_hint">نوشتن پیام…</string>
+    <string name="chat_send">ارسال</string>
+
+    <!-- Streams & Video -->
+    <string name="streams_empty_title">پخش فعالی وجود ندارد</string>
+    <string name="streams_empty_subtitle">دوربین یا صفحه خود را به اشتراک بگذارید یا نشان پخش زنده کنار نام کاربران را لمس کنید.</string>
+    <string name="streams_available_header">پخش‌های موجود در کانال</string>
+    <string name="streams_watching_header">در حال تماشا</string>
+    <string name="streams_broadcast_camera">دوربین</string>
+    <string name="streams_broadcast_screen">صفحه‌نمایش</string>
+    <string name="streams_stop_camera">توقف دوربین</string>
+    <string name="streams_stop_screen">توقف اشتراک صفحه</string>
+    <string name="streams_switch_camera">چرخش دوربین</string>
+    <string name="streams_viewer_count">%1$d بیننده</string>
+    <string name="streams_pending_requests">درخواست‌های تماشا</string>
+    <string name="streams_accept">پذیرفتن</string>
+    <string name="streams_reject">رد کردن</string>
+    <string name="streams_auto_accept">پذیرش خودکار بینندگان</string>
+    <string name="streams_watch">تماشا</string>
+    <string name="streams_stop_watching">توقف تماشا</string>
+    <string name="streams_fullscreen">تمام‌صفحه</string>
+    <string name="streams_internal_audio_badge">صدای سیستم</string>
+    <string name="stream_dialog_camera_title">پخش دوربین</string>
+    <string name="stream_dialog_screen_title">اشتراک‌گذاری صفحه</string>
+    <string name="stream_dialog_quality">کیفیت پخش</string>
+    <string name="stream_preset_balanced">متعادل (پیشنهادی)</string>
+    <string name="stream_preset_high">وضوح بالا (متن و رابط کاربری)</string>
+    <string name="stream_preset_gaming">روانی بالا (بازی)</string>
+    <string name="stream_preset_low">صرفه‌جویی در مصرف داده و باتری</string>
+    <string name="stream_system_audio_title">اشتراک صدای سیستم و بازی‌ها</string>
+    <string name="stream_system_audio_desc">صدای داخلی برنامه‌ها و بازی‌ها را همراه تصویر پخش می‌کند</string>
+    <string name="stream_system_audio_requires_q">نیازمند اندروید ۱۰ یا جدیدتر</string>
+    <string name="stream_type_screen">صفحه‌نمایش</string>
+    <string name="stream_type_window">پنجره</string>
+    <string name="stream_type_camera">دوربین</string>
+    <string name="stream_type_generic">پخش زنده</string>
+    <string name="stream_video_fallback">ویدئو</string>
+    <string name="stream_loading">در حال بارگذاری پخش…</string>
+    <string name="stream_prev">پخش قبلی</string>
+    <string name="stream_next">پخش بعدی</string>
+    <string name="stream_exit_fullscreen">خروج از تمام‌صفحه</string>
+    <string name="stream_zoom_hint">%1$.1fx · دوبار لمس برای بازنشانی</string>
+    <string name="stream_scale_fit_label">متناسب (نمایش ۱۰۰٪)</string>
+    <string name="stream_scale_fill_label">پر کردن صفحه</string>
+    <string name="stream_scale_fit">متناسب</string>
+    <string name="stream_scale_fill">پر کردن</string>
+    <string name="stream_rotate_portrait">حالت عمودی</string>
+    <string name="stream_rotate_landscape">چرخش به افقی</string>
+
+    <!-- Settings & Identity & About -->
+    <string name="settings_title">تنظیمات</string>
+    <string name="settings_section_appearance">ظاهر و پوسته</string>
+    <string name="settings_theme_mode">حالت پوسته</string>
+    <string name="theme_ts6_dark">تیره تیم‌اسپیک ۶</string>
+    <string name="theme_amoled">مشکی خالص AMOLED</string>
+    <string name="theme_light">روشن مدرن</string>
+    <string name="theme_system">پیروی از سیستم</string>
+    <string name="settings_accent_color">رنگ تاکیدی</string>
+    <string name="settings_dynamic_color">رنگ پویا Material You</string>
+    <string name="settings_dynamic_color_desc">تطبیق رنگ‌ها با پس‌زمینه دستگاه (اندروید ۱۲+)</string>
+    <string name="settings_compact_channels">فهرست فشرده کانال‌ها</string>
+    <string name="settings_compact_channels_desc">نمایش کانال‌ها و کاربران بیشتر در صفحه</string>
+
+    <string name="settings_section_language">زبان و چیدمان</string>
+    <string name="settings_language">زبان برنامه</string>
+    <string name="settings_language_desc">پشتیبانی کامل از چیدمان چپ‌به‌راست و راست‌به‌چپ (RTL)</string>
+
+    <string name="settings_section_audio">صدا و میکروفون</string>
+    <string name="settings_default_nickname">نام مستعار پیش‌فرض</string>
+    <string name="settings_default_mic_mode">حالت پیش‌فرض میکروفون</string>
+    <string name="settings_ptt_haptics">لرزش هنگام فشار برای صحبت</string>
+    <string name="settings_ptt_haptics_desc">بازخورد لمسی ملایم هنگام فشردن و رها کردن دکمه صحبت</string>
+
+    <string name="settings_section_behavior">اتصال و رفتار برنامه</string>
+    <string name="settings_single_tap_join">ورود به کانال با یک لمس</string>
+    <string name="settings_single_tap_join_desc">ورود فوری به کانال با یک لمس به‌جای دوبار لمس</string>
+    <string name="settings_confirm_disconnect">تایید پیش از قطع اتصال</string>
+    <string name="settings_keep_screen_on">روشن ماندن صفحه هنگام پخش ویدئو</string>
+
+    <string name="settings_section_streaming">ویدئو و پخش زنده</string>
+    <string name="settings_default_stream_preset">کیفیت پیش‌فرض پخش</string>
+    <string name="settings_auto_accept_viewers">پذیرش خودکار بینندگان پخش</string>
+
+    <string name="settings_section_identity">هویت و پشتیبان‌گیری</string>
+    <string name="settings_identity_uid">شناسه یکتای تیم‌اسپیک</string>
+    <string name="settings_identity_export">خروجی هویت</string>
+    <string name="settings_identity_import">ورود هویت</string>
+    <string name="settings_identity_regenerate">ساخت هویت جدید</string>
+    <string name="settings_identity_regenerate_warn">ساخت هویت جدید، شناسه یکتای شما را در همه سرورهای تیم‌اسپیک تغییر می‌دهد. ادامه می‌دهید؟</string>
+    <string name="settings_identity_import_hint">رشته هویت ذخیره شده را اینجا جای‌گذاری کنید</string>
+    <string name="settings_identity_import_success">هویت با موفقیت وارد شد</string>
+    <string name="settings_identity_import_invalid">قالب هویت نامعتبر است</string>
+    <string name="settings_bookmarks_export">خروجی سرورها (JSON)</string>
+    <string name="settings_bookmarks_import">ورود سرورها (JSON)</string>
+    <string name="settings_bookmarks_import_hint">متن JSON سرورهای StarClient را جای‌گذاری کنید</string>
+    <string name="settings_bookmarks_imported">%1$d سرور پردازش شد</string>
+
+    <string name="settings_section_about">درباره StarClient</string>
+    <string name="settings_version">نسخه %1$s (%2$d)</string>
+    <string name="about_credits_title">اعتبارات و مجوزهای متن‌باز</string>
+    <string name="about_credits_body">StarClient یک کلاینت غیررسمی و متن‌باز برای تیم‌اسپیک ۶ با مجوز GNU AGPL-3.0 است که بر پایه پروژه‌های astrum-go/astrum-ts6، monet4070/ts3-mobile، Manevolent/ts3j، Xiph.Org Opus و RNNoise، DeepFilterNet و WebRTC ساخته شده و وابسته به TeamSpeak Systems GmbH نیست.</string>
+</resources>

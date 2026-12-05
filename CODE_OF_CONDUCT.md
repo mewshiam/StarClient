@@ -1,5 +1,3 @@
-🌐 [English](CODE_OF_CONDUCT.md) · [Português (Brasil)](CODE_OF_CONDUCT.pt-BR.md)
-
 # Contributor Covenant Code of Conduct
 
 ## Our Pledge

@@ -1,6 +1,16 @@
-🌐 [English](CHANGELOG.md) · [Português (Brasil)](CHANGELOG.pt-BR.md)
-
 # Changelog
+
+## [1.0.0-starclient] - 2026-12-05
+
+### Added
+- Complete rebrand to **StarClient** (`io.github.mewshiam.starclient`) with adaptive/monochrome icons and splash screen.
+- TeamSpeak 6-inspired Material Design 3 UI/UX with TS6 Dark, AMOLED, Light, and Dynamic Color themes plus 5 accent presets.
+- Full Settings screen (appearance, language picker, VAD threshold, streaming defaults, identity & bookmark JSON export/import).
+- Server, Channel, and Direct text chat, pokes, away status, nickname editing, live ping diagnostics, and `ts3server://` deep links.
+- Voice Activity Detection (VAD) mode with live microphone input meter.
+- Full multi-language and RTL support with English and Persian (`fa`) focus plus Arabic (`ar`), German, Spanish, French, Turkish, and Russian.
+
+---
 
 This project follows milestone-style pre-release versioning while core protocol
 and audio behavior is still being validated.

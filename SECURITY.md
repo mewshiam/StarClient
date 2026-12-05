@@ -1,10 +1,8 @@
-🌐 [English](SECURITY.md) · [Português (Brasil)](SECURITY.pt-BR.md)
-
 # Security Policy
 
 ## Supported versions
 
-Astrum TS6 is pre-release software. Security fixes are applied only to the
+StarClient is active community software. Security fixes are applied only to the
 latest revision on the `main` branch; older milestones are not supported.
 
 ## Reporting a vulnerability
@@ -25,4 +23,4 @@ This volunteer project cannot promise a response or remediation deadline.
 
 Reports about TeamSpeak servers, the official TeamSpeak clients, Android, ts3j,
 libopus, or RNNoise should be sent to the corresponding upstream project unless
-the issue is caused by Astrum TS6's integration.
+the issue is caused by StarClient's integration.

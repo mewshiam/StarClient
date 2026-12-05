@@ -1,8 +1,6 @@
-🌐 [English](CONTRIBUTING.md) · [Português (Brasil)](CONTRIBUTING.pt-BR.md)
-
 # Contributing
 
-Thanks for helping improve Astrum TS6. This is an open-source client, so
+Thanks for helping improve StarClient. This is an open-source client, so
 changes should preserve connection stability, bounded audio latency, and user
 control over microphone transmission.
 

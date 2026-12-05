@@ -1,10 +1,8 @@
-🌐 [English](PRIVACY.md) · [Português (Brasil)](PRIVACY.pt-BR.md)
-
 # Privacy
 
-Last updated: 2026-08-10
+Last updated: 2026-12-05
 
-Astrum TS6 is an unofficial client that connects directly from the Android
+StarClient is an unofficial client that connects directly from the Android
 device to TeamSpeak servers selected by the user. The maintainers do not
 operate an intermediary service for those connections.
 

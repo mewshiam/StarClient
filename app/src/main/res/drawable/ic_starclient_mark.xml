@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+
+    <path
+        android:pathData="M8,24 A16,16 0 0,1 40,24"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.2">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="40"
+                android:endY="24"
+                android:startX="8"
+                android:startY="8"
+                android:type="linear">
+                <item android:color="#FF38BDF8" android:offset="0.0" />
+                <item android:color="#FF4D8AFF" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <path
+        android:fillColor="#FF2580C3"
+        android:pathData="M5.5,21.5 C5.5,20.1 6.6,19 8,19 L9.5,19 C10.6,19 11.5,19.9 11.5,21 L11.5,27 C11.5,28.1 10.6,29 9.5,29 L8,29 C6.6,29 5.5,27.9 5.5,26.5 Z" />
+    <path
+        android:fillColor="#FF4D8AFF"
+        android:pathData="M36.5,21 C36.5,19.9 37.4,19 38.5,19 L40,19 C41.4,19 42.5,20.1 42.5,21.5 L42.5,26.5 C42.5,27.9 41.4,29 40,29 L38.5,29 C37.4,29 36.5,28.1 36.5,27 Z" />
+
+    <path android:pathData="M24,10 C25.1,20 28,22.9 38,24 C28,25.1 25.1,28 24,38 C22.9,28 20,25.1 10,24 C20,22.9 22.9,20 24,10 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="33"
+                android:endY="35"
+                android:startX="15"
+                android:startY="13"
+                android:type="linear">
+                <item android:color="#FFFFFFFF" android:offset="0.0" />
+                <item android:color="#FFBAE6FD" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <path
+        android:fillColor="#FF25DD85"
+        android:pathData="M24,20.4 L27.6,24 L24,27.6 L20.4,24 Z" />
+</vector>

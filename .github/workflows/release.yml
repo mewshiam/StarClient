@@ -44,7 +44,7 @@ jobs:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
-            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > astrum-release.jks
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > starclient-release.jks
           fi
 
       - name: Run tests and assemble Release APK
@@ -68,38 +68,35 @@ jobs:
             TAG="${{ github.event.inputs.tag_name || 'v1.0.0' }}"
           fi
           echo "TAG=$TAG" >> $GITHUB_ENV
-          APK_NAME="Astrum-TS6-${TAG}.apk"
+          APK_NAME="StarClient-${TAG}.apk"
           cp app/build/outputs/apk/release/app-release.apk "./${APK_NAME}"
           echo "APK_NAME=${APK_NAME}" >> $GITHUB_ENV
 
       - name: Generate Release Notes
         run: |
           cat << 'EOF' > RELEASE_NOTES.md
-          # Astrum TS6 ${{ env.TAG }}
+          # StarClient ${{ env.TAG }}
 
-          Cliente Android de código aberto para TeamSpeak 6 com suporte a voz de baixa latência, transmissão de vídeo e compartilhamento de tela com áudio interno.
+          Modern open-source Android client for TeamSpeak 6 with TeamSpeak 6-inspired Material Design 3 UI, low-latency Opus voice, WebRTC camera & screen sharing, full Settings, and multi-language RTL support.
 
-          ### Funcionalidades
-
-          - **Vídeo e Câmera WebRTC**: Transmissão em tempo real da câmera e visualização de streams com tela cheia e gestos de zoom.
-          - **Compartilhamento de Tela**: Transmissão da tela com captura nativa do áudio do sistema (Android 10+).
-          - **Supressão de Ruído Neural (Astrum Clarity)**: Filtragem de ruídos por inteligência artificial e controle de volume por usuário.
-          - **Interface Moderna**: Interface em Jetpack Compose com tema escuro e lista de servidores favoritos.
+          ### Highlights
+          - **TeamSpeak 6 Material 3 UI**: Layered TS6 Dark, AMOLED, and Light themes with customizable accents, dynamic color, and responsive navigation.
+          - **Voice, VAD & StarClient Clarity**: Push-to-Talk with haptics, Voice Activity Detection (VAD) with live mic level meter, RNNoise, DeepFilterNet, and transient suppression.
+          - **Channels, Text Chat & Pokes**: Server/Channel/Direct chat, pokes, away status, live ping diagnostics, and `ts3server://` deep links.
+          - **WebRTC Camera & Screen Sharing**: Portrait/landscape adaptive camera, screen share with internal system audio (Android 10+), fullscreen zoom, and Picture-in-Picture.
+          - **Multi-Language & Full RTL**: Focused English and Persian (فارسی) support alongside Arabic, German, Spanish, French, Turkish, and Russian.
           EOF
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Create release or update if exists
           if gh release view "${{ env.TAG }}" >/dev/null 2>&1; then
-            echo "Release ${{ env.TAG }} already exists. Uploading asset and updating notes..."
             gh release upload "${{ env.TAG }}" "${{ env.APK_NAME }}" --clobber
             gh release edit "${{ env.TAG }}" --notes-file RELEASE_NOTES.md
           else
-            echo "Creating new release for ${{ env.TAG }}..."
             gh release create "${{ env.TAG }}" \
-              --title "Astrum TS6 ${{ env.TAG }}" \
+              --title "StarClient ${{ env.TAG }}" \
               --notes-file RELEASE_NOTES.md \
               "${{ env.APK_NAME }}"
           fi

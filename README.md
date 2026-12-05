@@ -1,133 +1,44 @@
-🌐 [English](README.md) · [Português (Brasil)](README.pt-BR.md)
+# StarClient
 
-# Astrum TS6
+**StarClient** is a modern, open-source Android client for **TeamSpeak 6**, built with Jetpack Compose and Material Design 3 on the TeamSpeak 6 design identity, powered by [Manevolent/ts3j](https://github.com/Manevolent/ts3j), native `libopus`, `RNNoise`, `DeepFilterNet`, and WebRTC.
 
-**Astrum TS6** (Astrum - Client for TS6) is an open-source Android client for TeamSpeak,
-built on the full client protocol provided by
-[Manevolent/ts3j](https://github.com/Manevolent/ts3j) with WebRTC video and screen sharing support for TeamSpeak 6.
-
-This is an unofficial community project. It is not affiliated with, endorsed
-by, or sponsored by TeamSpeak Systems GmbH. TeamSpeak and related names and
-marks are the property of their respective owners.
+> This is an unofficial community project. It is not affiliated with, endorsed by, or sponsored by TeamSpeak Systems GmbH. TeamSpeak and related names and marks are the property of their respective owners.
 
 ---
 
-## 💡 Project Motivation
+## Features
 
-This project was developed in response to blocks and connectivity disruptions affecting Discord in Brazil, which prompted the search for reliable, independent communication alternatives. The primary goal was to create a legitimate, high-performance mobile solution for screen sharing and video streaming — whether to watch media together or broadcast game sessions with my girlfriend — using the decentralized and self-hostable infrastructure of TeamSpeak 6.
+- **TeamSpeak 6 + Material Design 3 Identity**: Layered TS6 Dark, AMOLED Black, Light Slate, and Material You Dynamic Color themes with 5 customizable accent presets and custom StarClient adaptive/monochrome icons.
+- **Complete Connected Workspace**:
+  - **Channels**: Hierarchical channel tree with search/filter, "My Channel" jump, password prompts, talking rings, away badges, and participant action sheets (0–200% volume, local mute, DM, poke, UID copy, kick).
+  - **Text Chat & Pokes**: Server, Channel, and Direct messaging with unread badges plus poke alerts.
+  - **WebRTC Video & Screen Sharing**: Camera broadcasting, screen sharing with internal system audio (Android 10+), viewer approval requests, multi-stream viewing, fullscreen zoom, and Picture-in-Picture.
+- **Voice & StarClient Clarity DSP**:
+  - Push-to-Talk (with optional haptic feedback), **Voice Activity Detection (VAD)** with configurable threshold and live mic level meter, Continuous, and Mute modes.
+  - StarClient Clarity (transient suppression + DeepFilterNet/RNNoise + VoiceGate), audio route switching (Speaker, Earpiece, Bluetooth, Wired, USB), and notification media/mute controls.
+- **Settings, Identity & Backups**:
+  - Full Settings hub for appearance, audio/VAD, behavior, streaming presets, AES-GCM Keystore identity export/import, and bookmark JSON export/import.
+  - `ts3server://` deep-link support.
+- **Multi-Language & Full RTL Support**:
+  - First-class **English** and **Persian (فارسی - RTL)** support, plus **Arabic (RTL)**, **German**, **Spanish**, **French**, **Turkish**, and **Russian** with per-app language switching.
 
 ---
 
-## 🏛️ Origins and Credits (Project Foundation)
+## Origins & Credits
 
-This project was built and evolved upon the foundation originally established by [monet4070/ts3-mobile](https://github.com/monet4070/ts3-mobile), which laid the essential mobile groundwork, initial Android architecture, and baseline TeamSpeak 3 client protocol integration via [Manevolent/ts3j](https://github.com/Manevolent/ts3j).
+StarClient was built on the open-source foundation of:
+- [astrum-go/astrum-ts6](https://github.com/astrum-go/astrum-ts6) (AGPL-3.0)
+- [monet4070/ts3-mobile](https://github.com/monet4070/ts3-mobile) (Apache-2.0)
+- [Manevolent/ts3j](https://github.com/Manevolent/ts3j) (Apache-2.0)
 
-### ✨ What Was Built and Evolved in This Community Edition:
-- **TeamSpeak 6 WebRTC Video & Camera Streaming**: Implementation of a complete WebRTC signaling and media layer compatible with TeamSpeak 6, allowing mobile camera broadcasting (with upright physical orientation and dynamic portrait/landscape adaptation) and multi-stream viewing with pinch-to-zoom and fullscreen overlays.
-- **Mobile Screen Sharing with System Audio**: Low-latency screen capture via Android's `MediaProjection`, featuring internal audio playback capture (Android 10+) to broadcast game/media sound directly alongside video, complete with customizable resolution, FPS, and bitrate presets.
-- **Neural Noise Suppression Pipeline (Astrum Clarity)**: Integration of transient suppression, neural AI denoising via DeepFilterNet and RNNoise v0.2, VoiceGate expander, and individual speaker gain controls.
-- **Complete Visual Re-engineering**: Total UI overhaul built with modern Jetpack Compose dark styling, bookmarked servers manager with quick-connect, new Astrum launcher icon branding, and intuitive mobile ergonomics.
+See [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full attribution.
 
 ---
 
-## Current milestone: M8 channel roster
+## Build & CI
 
-The current build provides:
-
-- TeamSpeak identity generation and AES-GCM storage backed by Android Keystore
-- foreground UDP connection service with a notification disconnect action
-- server address, port, password, and nickname input
-- connection, cancellation, disconnection, and error states
-- hierarchical channel view with direct channel-member rosters
-- single-tap channel expansion and double-tap channel joining
-- public and password-protected channel switching with current-channel state
-- OPUS_VOICE and OPUS_MUSIC receive support through official libopus
-- per-speaker jitter buffers, packet-loss concealment, and PCM mixing
-- foreground playback with a speaker mute control
-- always-off, push-to-talk, and continuous microphone modes
-- 48 kHz mono, 20 ms, 64 kbps Opus voice encoding and ts3j voice transmission
-- constrained VBR, fullband Opus, acoustic echo cancellation, and RNNoise v0.2
-- always-on 10 ms neural denoising with Android automatic gain control disabled
-- bounded capture and encoded-frame queues to prevent latency growth
-- microphone foreground-service activation only while transmitting
-- communication-device selection for earpiece, speaker, wired, Bluetooth, and USB
-- automatic fallback to system routing when a selected device is disconnected
-- cancellable automatic reconnection with network-aware 1-30 second backoff
-- stale-session callback rejection and in-memory restoration of the last channel
-- per-user mute and 0-200% playback gain keyed by stable TeamSpeak identity
-
-Whisper transmission, automatic voice activation, text chat, file transfer,
-permissions administration, bookmarks, and multi-server tabs are not
-implemented. Treat the app as pre-release software and keep another client
-available when testing on important servers.
-
-## Privacy
-
-The project includes no analytics, advertising, telemetry, crash-reporting SDK,
-or project-operated backend. The app connects directly to servers selected by
-the user. The TeamSpeak identity is encrypted locally using Android Keystore.
-Connection details are kept in app/service memory while needed by the
-connection workflow; they are not deliberately persisted. A password used to
-restore a channel remains in the foreground service's memory only.
-
-See [PRIVACY.md](PRIVACY.md) for the complete data-handling statement.
-
-## Modules
-
-- `app`: Compose UI, Android lifecycle, foreground service, and identity vault
-- `ts6-protocol`: JVM-only ts3j facade, models, session generation, and channel ordering
-- `audio-opus`: JNI libopus codec, capture, denoising, jitter buffering, mixing,
-  and Android audio I/O
-
-The compatibility layer pins ts3j commit
-`db57d60c989e399626aa16d921390f5033e6cdeb` through JitPack. A maintained fork
-and dependency locking are still required before a stable product release.
-
-The app uses the BSD-licensed Xiph libopus 1.3.1 Prefab package and vendors the
-official Xiph RNNoise v0.2 model at commit `904a876d`. License texts and exact
-provenance are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-## Build
-
-Requirements:
-
-- JDK 17
-- Android SDK Platform 35
-- Android Build Tools 35.0.0
-- Android NDK 27.0.12077973
-- CMake 3.22.1
-
-Set `sdk.dir` in an untracked `local.properties`, then run:
-
-```powershell
-.\gradlew.bat :ts6-protocol:test :audio-opus:testDebugUnitTest :audio-opus:lintDebug :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
-```
-
-With a physical Android device connected, run the native codec test with:
-
-```powershell
-.\gradlew.bat :audio-opus:connectedDebugAndroidTest
-```
-
-The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
-GitHub Actions runs the JVM/unit tests, lint, and debug build for every pull
-request and push to `main`.
-
-## Contributing and security
-
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting a change and follow
-the [Code of Conduct](CODE_OF_CONDUCT.md). Do not open a public issue for a
-suspected vulnerability; use the process in [SECURITY.md](SECURITY.md).
+All builds, unit tests, lint checks, and APK packaging run in GitHub Actions (`.github/workflows/android.yml`) targeting JDK 17, Android SDK 35, NDK `27.0.12077973`, and CMake `3.22.1`.
 
 ## License
 
-Astrum TS6 is licensed under the [GNU Affero General Public License v3.0](LICENSE). Components from
-other projects remain under their respective licenses; see
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-## Next gate
-
-Verify long-running duplex audio, simultaneous speakers, packet loss, audio
-focus, Bluetooth duplex behavior, route hot-plugging, subjective echo and voice
-quality, and minimum-API behavior on more physical devices. Input-level
-diagnostics and automatic voice activation remain the next functional targets.
+StarClient is licensed under the [GNU Affero General Public License v3.0](LICENSE).

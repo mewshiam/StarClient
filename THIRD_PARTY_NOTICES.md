@@ -1,16 +1,19 @@
-🌐 [English](THIRD_PARTY_NOTICES.md) · [Português (Brasil)](THIRD_PARTY_NOTICES.pt-BR.md)
-
 # Third-Party Notices
 
-Astrum TS6 incorporates or depends on the following third-party software. Each
-component remains subject to its own license.
+StarClient incorporates or depends on the following open-source software. Each component remains subject to its own license.
+
+## astrum-ts6 (astrum-go)
+
+- Project: [astrum-go/astrum-ts6](https://github.com/astrum-go/astrum-ts6)
+- License: GNU Affero General Public License v3.0
+- Description: Upstream Android TeamSpeak 6 client with WebRTC video, screen sharing, and neural noise suppression upon which StarClient was built.
 
 ## ts3-mobile (monet4070)
 
 - Project: [monet4070/ts3-mobile](https://github.com/monet4070/ts3-mobile)
 - Original author: monet
 - Original license: Apache License 2.0 ([http://www.apache.org/licenses/LICENSE-2.0](http://www.apache.org/licenses/LICENSE-2.0))
-- Description: Initial Android TeamSpeak 3 mobile client architecture upon which Astrum TS6 was built and expanded.
+- Description: Initial Android TeamSpeak 3 mobile client architecture.
 
 ## ts3j
 
@@ -35,11 +38,6 @@ component remains subject to its own license.
 
 ## Android and Kotlin libraries
 
-The project also depends on AndroidX, Jetpack Compose, Material Icons, Kotlin,
-and kotlinx.coroutines components distributed under the Apache License 2.0.
-Exact versions are declared in `gradle/libs.versions.toml` and resolved by
-Gradle. Their copyright notices and source distributions are available from
-their respective upstream projects.
+The project depends on AndroidX, AppCompat, Jetpack Compose, Material Icons, SplashScreen, Kotlin, and kotlinx.coroutines components distributed under the Apache License 2.0. Exact versions are declared in `gradle/libs.versions.toml`.
 
-No TeamSpeak artwork, logos, or proprietary client source code is included in
-this repository.
+No TeamSpeak artwork, logos, or proprietary client source code is included in this repository.

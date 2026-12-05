@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Ts6Mobile" parent="android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:fontFamily">sans</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:navigationBarColor">#F8FAF7</item>
-        <item name="android:statusBarColor">#F8FAF7</item>
+    <style name="Theme.StarClient" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:windowBackground">#0E1218</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
-</resources>
 
+    <style name="Theme.StarClient.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#0B1019</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_starclient_mark</item>
+        <item name="postSplashScreenTheme">@style/Theme.StarClient</item>
+    </style>
+</resources>

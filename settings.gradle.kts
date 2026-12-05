@@ -15,7 +15,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ts6-mobile-community"
+rootProject.name = "starclient"
 include(":app")
 include(":ts6-protocol")
 include(":audio-opus")
