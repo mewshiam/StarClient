@@ -12,7 +12,7 @@ object SavedServerSerializer {
                 put("id", server.id)
                 put("name", server.name)
                 put("host", server.host)
-                put("port", server.port)
+                put("port", server.port ?: JSONObject.NULL)
                 put("nickname", server.nickname)
                 put("password", server.password)
                 put("lastConnectedAt", server.lastConnectedAt)
@@ -35,7 +35,7 @@ object SavedServerSerializer {
                         id = item.optString("id").ifBlank { java.util.UUID.randomUUID().toString() },
                         name = item.optString("name", ""),
                         host = item.optString("host", ""),
-                        port = item.optInt("port", 9987),
+                        port = if (item.isNull("port")) null else item.optInt("port", 9987),
                         nickname = item.optString("nickname", UserPreferences.DEFAULT_NICKNAME),
                         password = item.optString("password", ""),
                         lastConnectedAt = item.optLong("lastConnectedAt", 0L),

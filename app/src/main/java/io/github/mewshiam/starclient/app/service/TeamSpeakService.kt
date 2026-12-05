@@ -284,7 +284,7 @@ class TeamSpeakService : Service() {
         mutableState.update { current ->
             TeamSpeakServiceState(
                 status = ConnectionStatus(ConnectionPhase.CONNECTING),
-                serverLabel = "${config.host}:${config.port}",
+                serverLabel = if (config.port == null || config.port == 9987) config.host else "${config.host}:${config.port}",
                 microphoneMode = selectedMicrophoneMode,
                 suppressionMode = suppressionModePreferenceState.current(),
                 playbackMuted = selectedPlaybackMuted,
@@ -338,7 +338,7 @@ class TeamSpeakService : Service() {
             audioPlayer.replaceParticipantGains(emptyMap())
             audioPlayer.start()
 
-            val newSession = Ts3jSessionClient()
+            val newSession = Ts3jSessionClient { currentNetworkDnsServers() }
             val listener = SessionListener(epoch, reconnecting)
             activeListener = listener
             session = newSession
@@ -1252,13 +1252,26 @@ class TeamSpeakService : Service() {
     private fun Intent.toServerConfig(): ServerConfig? {
         val host = getStringExtra(EXTRA_HOST) ?: return null
         val nickname = getStringExtra(EXTRA_NICKNAME) ?: return null
+        val port = if (hasExtra(EXTRA_PORT)) {
+            getIntExtra(EXTRA_PORT, -1).takeIf { it in 1..65535 }
+        } else {
+            9987
+        }
         return ServerConfig(
             host = host,
-            port = getIntExtra(EXTRA_PORT, 9987),
+            port = port,
             nickname = nickname,
             password = getStringExtra(EXTRA_PASSWORD).orEmpty(),
         )
     }
+
+    private fun currentNetworkDnsServers(): List<String> = runCatching {
+        val network = connectivityManager.activeNetwork ?: return emptyList()
+        connectivityManager.getLinkProperties(network)
+            ?.dnsServers
+            ?.mapNotNull { it.hostAddress }
+            .orEmpty()
+    }.getOrDefault(emptyList())
 
     private fun Throwable.conciseMessage(): String {
         var cursor: Throwable? = this
@@ -1944,7 +1957,7 @@ class TeamSpeakService : Service() {
             val intent = Intent(context, TeamSpeakService::class.java)
                 .setAction(ACTION_CONNECT)
                 .putExtra(EXTRA_HOST, config.host)
-                .putExtra(EXTRA_PORT, config.port)
+                .putExtra(EXTRA_PORT, config.port ?: -1)
                 .putExtra(EXTRA_NICKNAME, config.nickname)
                 .putExtra(EXTRA_PASSWORD, config.password)
             ContextCompat.startForegroundService(context, intent)

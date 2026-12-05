@@ -35,6 +35,9 @@ class SavedServerTest {
         val defaultPort = SavedServer(host = "voice.ts3.com", port = 9987)
         assertEquals("voice.ts3.com", defaultPort.hostPortDisplay)
 
+        val noPort = SavedServer(host = "voice.ts3.com", port = null)
+        assertEquals("voice.ts3.com", noPort.hostPortDisplay)
+
         val customPort = SavedServer(host = "voice.ts3.com", port = 10011)
         assertEquals("voice.ts3.com:10011", customPort.hostPortDisplay)
     }
@@ -52,6 +55,9 @@ class SavedServerTest {
 
         val valid = SavedServer(host = "1.2.3.4", port = 9987, nickname = "ValidNick")
         assertNull(valid.validationError())
+
+        val validNoPort = SavedServer(host = "ts.example.com", port = null, nickname = "ValidNick")
+        assertNull(validNoPort.validationError())
     }
 
     @Test
@@ -75,14 +81,24 @@ class SavedServerTest {
                 password = "",
                 lastConnectedAt = 987654321L,
             ),
+            SavedServer(
+                id = "id-3",
+                name = "No Port SRV",
+                host = "srv.example.com",
+                port = null,
+                nickname = "User3",
+                password = "",
+                lastConnectedAt = 555L,
+            ),
         )
 
         val json = SavedServerSerializer.serialize(originalList)
         assertTrue(json.contains("ts1.example.com"))
         assertTrue(json.contains("ts2.example.com"))
+        assertTrue(json.contains("srv.example.com"))
 
         val restored = SavedServerSerializer.deserialize(json)
-        assertEquals(2, restored.size)
+        assertEquals(3, restored.size)
 
         assertEquals("id-1", restored[0].id)
         assertEquals("Servidor 1", restored[0].name)
@@ -99,6 +115,10 @@ class SavedServerTest {
         assertEquals("User2", restored[1].nickname)
         assertEquals("", restored[1].password)
         assertEquals(987654321L, restored[1].lastConnectedAt)
+
+        assertEquals("id-3", restored[2].id)
+        assertEquals("srv.example.com", restored[2].host)
+        assertNull(restored[2].port)
     }
 
     @Test

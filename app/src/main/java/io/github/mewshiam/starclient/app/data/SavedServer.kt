@@ -13,7 +13,7 @@ data class SavedServer(
     val id: String = UUID.randomUUID().toString(),
     val name: String = "",
     val host: String = "",
-    val port: Int = 9987,
+    val port: Int? = 9987,
     val nickname: String = UserPreferences.DEFAULT_NICKNAME,
     val password: String = "",
     val lastConnectedAt: Long = 0L,
@@ -23,7 +23,7 @@ data class SavedServer(
         get() = name.trim().ifBlank { host.trim().ifBlank { "TeamSpeak Server" } }
 
     val hostPortDisplay: String
-        get() = if (port == 9987) host.trim() else "${host.trim()}:$port"
+        get() = if (port == null || port == 9987) host.trim() else "${host.trim()}:$port"
 
     fun toServerConfig(): ServerConfig {
         return ServerConfig(
@@ -36,7 +36,7 @@ data class SavedServer(
 
     fun validate(): ServerValidationError? = when {
         host.trim().isEmpty() -> ServerValidationError.HOST_REQUIRED
-        port !in 1..65535 -> ServerValidationError.INVALID_PORT
+        port != null && port !in 1..65535 -> ServerValidationError.INVALID_PORT
         nickname.trim().length !in 3..30 -> ServerValidationError.INVALID_NICKNAME
         else -> null
     }

@@ -124,6 +124,7 @@ fun HomeHubScreen(
     quickForm: ConnectionFormState,
     onQuickHostChanged: (String) -> Unit,
     onQuickPortChanged: (String) -> Unit,
+    onQuickNoPortChanged: (Boolean) -> Unit,
     onQuickNicknameChanged: (String) -> Unit,
     onQuickPasswordChanged: (String) -> Unit,
     onQuickSaveToListChanged: (Boolean) -> Unit,
@@ -328,6 +329,7 @@ fun HomeHubScreen(
                             form = quickForm,
                             onHostChanged = onQuickHostChanged,
                             onPortChanged = onQuickPortChanged,
+                            onNoPortChanged = onQuickNoPortChanged,
                             onNicknameChanged = onQuickNicknameChanged,
                             onPasswordChanged = onQuickPasswordChanged,
                             onSaveToListChanged = onQuickSaveToListChanged,
@@ -718,6 +720,7 @@ private fun QuickConnectPage(
     form: ConnectionFormState,
     onHostChanged: (String) -> Unit,
     onPortChanged: (String) -> Unit,
+    onNoPortChanged: (Boolean) -> Unit,
     onNicknameChanged: (String) -> Unit,
     onPasswordChanged: (String) -> Unit,
     onSaveToListChanged: (Boolean) -> Unit,
@@ -730,7 +733,7 @@ private fun QuickConnectPage(
 
     val hostError = form.submitted && form.host.trim().isEmpty()
     val portInt = form.port.toIntOrNull()
-    val portError = form.submitted && (portInt == null || portInt !in 1..65535)
+    val portError = form.submitted && !form.noPort && form.port.isNotBlank() && (portInt == null || portInt !in 1..65535)
     val nickError = form.submitted && form.nickname.trim().length !in 3..30
 
     Column(
@@ -764,16 +767,35 @@ private fun QuickConnectPage(
                         } else null,
                     )
                     OutlinedTextField(
-                        value = form.port,
+                        value = if (form.noPort) "" else form.port,
                         onValueChange = onPortChanged,
                         modifier = Modifier.weight(1f),
+                        enabled = !form.noPort,
                         singleLine = true,
                         label = { Text(stringResource(R.string.field_port)) },
+                        placeholder = { Text(stringResource(R.string.field_port_auto)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         isError = portError,
                         supportingText = if (portError) {
                             { Text(stringResource(R.string.err_invalid_port)) }
                         } else null,
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onNoPortChanged(!form.noPort) }
+                        .padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(
+                        checked = form.noPort,
+                        onCheckedChange = onNoPortChanged,
+                    )
+                    Text(
+                        text = stringResource(R.string.field_no_port),
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                 }
 
@@ -862,17 +884,23 @@ private fun ServerEditorDialog(
     val starColors = LocalStarColors.current
     var name by remember { mutableStateOf(initialServer.name) }
     var host by remember { mutableStateOf(initialServer.host) }
-    var portText by remember { mutableStateOf(initialServer.port.toString()) }
+    var noPort by remember { mutableStateOf(initialServer.port == null) }
+    var portText by remember { mutableStateOf(initialServer.port?.toString().orEmpty()) }
     var nickname by remember { mutableStateOf(initialServer.nickname) }
     var password by remember { mutableStateOf(initialServer.password) }
     var showPassword by remember { mutableStateOf(false) }
     var validationError by remember { mutableStateOf<ServerValidationError?>(null) }
 
     fun buildValidated(): SavedServer? {
+        val resolvedPort = if (noPort || portText.isBlank()) {
+            null
+        } else {
+            portText.toIntOrNull() ?: 0
+        }
         val candidate = initialServer.copy(
             name = name.trim(),
             host = host.trim(),
-            port = portText.toIntOrNull() ?: 0,
+            port = resolvedPort,
             nickname = nickname.trim(),
             password = password,
         )
@@ -915,13 +943,44 @@ private fun ServerEditorDialog(
                         isError = validationError == ServerValidationError.HOST_REQUIRED,
                     )
                     OutlinedTextField(
-                        value = portText,
-                        onValueChange = { portText = it.filter(Char::isDigit); validationError = null },
+                        value = if (noPort) "" else portText,
+                        onValueChange = {
+                            val digits = it.filter(Char::isDigit)
+                            portText = digits
+                            if (digits.isNotEmpty()) noPort = false
+                            validationError = null
+                        },
+                        enabled = !noPort,
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                         label = { Text(stringResource(R.string.field_port)) },
+                        placeholder = { Text(stringResource(R.string.field_port_auto)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         isError = validationError == ServerValidationError.INVALID_PORT,
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            val next = !noPort
+                            noPort = next
+                            if (!next && portText.isBlank()) portText = "9987"
+                            validationError = null
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(
+                        checked = noPort,
+                        onCheckedChange = { checked ->
+                            noPort = checked
+                            if (!checked && portText.isBlank()) portText = "9987"
+                            validationError = null
+                        },
+                    )
+                    Text(
+                        text = stringResource(R.string.field_no_port),
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                 }
                 OutlinedTextField(

@@ -86,6 +86,8 @@
     <string name="field_host">عنوان الخادم / IP</string>
     <string name="field_host_hint">voice.example.com</string>
     <string name="field_port">المنفذ</string>
+    <string name="field_port_auto">تلقائي</string>
+    <string name="field_no_port">بدون منفذ (تلقائي / SRV)</string>
     <string name="field_nickname">الاسم المستعار</string>
     <string name="field_password">كلمة مرور الخادم (اختياري)</string>
     <string name="field_save_to_bookmarks">حفظ في المفضلة</string>

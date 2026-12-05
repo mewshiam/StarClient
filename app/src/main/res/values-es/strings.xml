@@ -82,6 +82,8 @@
     <string name="field_host">Dirección / IP</string>
     <string name="field_host_hint">voice.example.com</string>
     <string name="field_port">Puerto</string>
+    <string name="field_port_auto">Auto</string>
+    <string name="field_no_port">Sin puerto (Auto / SRV)</string>
     <string name="field_nickname">Apodo</string>
     <string name="field_password">Contraseña (Opcional)</string>
     <string name="field_save_to_bookmarks">Guardar en marcadores</string>

@@ -154,6 +154,7 @@ class MainActivity : AppCompatActivity() {
                     quickForm = quickForm,
                     onQuickHostChanged = viewModel::setQuickHost,
                     onQuickPortChanged = viewModel::setQuickPort,
+                    onQuickNoPortChanged = viewModel::setQuickNoPort,
                     onQuickNicknameChanged = viewModel::setQuickNickname,
                     onQuickPasswordChanged = viewModel::setQuickPassword,
                     onQuickSaveToListChanged = viewModel::setQuickSaveToList,

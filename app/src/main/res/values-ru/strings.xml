@@ -84,6 +84,8 @@
     <string name="field_host">Адрес / IP</string>
     <string name="field_host_hint">voice.example.com</string>
     <string name="field_port">Порт</string>
+    <string name="field_port_auto">Авто</string>
+    <string name="field_no_port">Без порта (Авто / SRV)</string>
     <string name="field_nickname">Никнейм</string>
     <string name="field_password">Пароль сервера (необязательно)</string>
     <string name="field_save_to_bookmarks">Сохранить в закладки</string>

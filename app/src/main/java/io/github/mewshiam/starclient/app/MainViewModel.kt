@@ -33,6 +33,7 @@ enum class MainTab {
 data class ConnectionFormState(
     val host: String = "",
     val port: String = "9987",
+    val noPort: Boolean = false,
     val nickname: String = UserPreferences.DEFAULT_NICKNAME,
     val password: String = "",
     val saveToList: Boolean = true,
@@ -40,9 +41,14 @@ data class ConnectionFormState(
     val submitted: Boolean = false,
 ) {
     fun toServerConfigOrNull(): ServerConfig? {
+        val resolvedPort = if (noPort || port.isBlank()) {
+            null
+        } else {
+            port.toIntOrNull() ?: return null
+        }
         val config = ServerConfig(
             host = host,
-            port = port.toIntOrNull() ?: return null,
+            port = resolvedPort,
             nickname = nickname,
             password = password,
         ).normalized()
@@ -178,7 +184,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         mutableQuickForm.update {
             it.copy(
                 host = parsed.config.host,
-                port = parsed.config.port.toString(),
+                port = parsed.config.port?.toString().orEmpty(),
+                noPort = parsed.config.port == null,
                 nickname = parsed.config.nickname,
                 password = parsed.config.password,
                 submitted = false,
@@ -188,7 +195,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setQuickHost(value: String) = updateQuick { copy(host = value, submitted = false) }
-    fun setQuickPort(value: String) = updateQuick { copy(port = value.filter(Char::isDigit), submitted = false) }
+    fun setQuickPort(value: String) = updateQuick {
+        val digits = value.filter(Char::isDigit)
+        copy(
+            port = digits,
+            noPort = if (digits.isNotEmpty()) false else noPort,
+            submitted = false,
+        )
+    }
+
+    fun setQuickNoPort(enabled: Boolean) = updateQuick {
+        copy(
+            noPort = enabled,
+            port = if (!enabled && port.isBlank()) "9987" else port,
+            submitted = false,
+        )
+    }
     fun setQuickNickname(value: String) = updateQuick { copy(nickname = value, submitted = false) }
     fun setQuickPassword(value: String) = updateQuick { copy(password = value, submitted = false) }
     fun setQuickSaveToList(value: Boolean) = updateQuick { copy(saveToList = value) }

@@ -82,6 +82,8 @@
     <string name="field_host">Sunucu Adresi / IP</string>
     <string name="field_host_hint">voice.example.com</string>
     <string name="field_port">Port</string>
+    <string name="field_port_auto">Oto</string>
+    <string name="field_no_port">Port yok (Otomatik / SRV)</string>
     <string name="field_nickname">Takma Ad</string>
     <string name="field_password">Sunucu Şifresi (İsteğe Bağlı)</string>
     <string name="field_save_to_bookmarks">Yer imlerine kaydet</string>

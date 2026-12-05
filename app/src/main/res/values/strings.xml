@@ -87,6 +87,8 @@
     <string name="field_host">Server Address / IP</string>
     <string name="field_host_hint">voice.example.com</string>
     <string name="field_port">Port</string>
+    <string name="field_port_auto">Auto</string>
+    <string name="field_no_port">No port (Auto / SRV)</string>
     <string name="field_nickname">Nickname</string>
     <string name="field_password">Server Password (Optional)</string>
     <string name="field_save_to_bookmarks">Save to server bookmarks</string>

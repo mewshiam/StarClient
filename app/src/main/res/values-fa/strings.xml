@@ -87,6 +87,8 @@
     <string name="field_host">نشانی سرور / IP</string>
     <string name="field_host_hint">voice.example.com</string>
     <string name="field_port">پورت</string>
+    <string name="field_port_auto">خودکار</string>
+    <string name="field_no_port">بدون پورت (خودکار / SRV)</string>
     <string name="field_nickname">نام مستعار</string>
     <string name="field_password">گذرواژه سرور (اختیاری)</string>
     <string name="field_save_to_bookmarks">ذخیره در فهرست سرورها</string>

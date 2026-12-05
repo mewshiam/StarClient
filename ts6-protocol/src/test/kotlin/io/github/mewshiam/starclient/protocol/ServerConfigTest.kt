@@ -12,6 +12,11 @@ class ServerConfigTest {
         assertEquals("voice.example.com", config.host)
         assertEquals("Monet", config.nickname)
         assertNull(config.validationError())
+
+        val noPortConfig = ServerConfig("  ts.example.com ", null, " Aria ").normalized()
+        assertEquals("ts.example.com", noPortConfig.host)
+        assertNull(noPortConfig.port)
+        assertNull(noPortConfig.validationError())
     }
 
     @Test

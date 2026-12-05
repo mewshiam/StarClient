@@ -43,7 +43,7 @@ object DeepLinkParser {
     fun buildUri(server: SavedServer): String {
         val builder = StringBuilder("ts3server://${server.host.trim()}")
         val params = mutableListOf<String>()
-        if (server.port != 9987) {
+        if (server.port != null && server.port != 9987) {
             params.add("port=${server.port}")
         }
         if (server.nickname.isNotBlank()) {

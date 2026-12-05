@@ -41,7 +41,9 @@ import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.roundToInt
 
-class Ts3jSessionClient : Ts3SessionClient {
+class Ts3jSessionClient(
+    private val dnsServersProvider: () -> List<String> = { emptyList() },
+) : Ts3SessionClient {
     private val generation = AtomicLong(0L)
     private val snapshotStore = SessionSnapshotStore()
 
@@ -116,11 +118,16 @@ class Ts3jSessionClient : Ts3SessionClient {
         client.addListener(createListener(client, token))
 
         try {
-            val address = InetSocketAddress(
-                InetAddress.getByName(normalized.host),
-                normalized.port,
+            val endpoint = ServerEndpointResolver.resolve(
+                rawHost = normalized.host,
+                explicitPort = normalized.port,
+                networkDnsServers = dnsServersProvider(),
             )
-            logDiagnostic("connecting to ${address.address.hostAddress}:${address.port}")
+            val address = InetSocketAddress(
+                InetAddress.getByName(endpoint.host),
+                endpoint.port,
+            )
+            logDiagnostic("connecting to ${endpoint.host} (${address.address.hostAddress}:${address.port})")
             client.connect(address, normalized.password.takeIf(String::isNotBlank), CONNECT_TIMEOUT_MS)
             if (token != generation.get()) {
                 runCatching { client.close() }

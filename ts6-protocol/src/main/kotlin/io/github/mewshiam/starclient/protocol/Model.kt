@@ -4,7 +4,7 @@ import java.util.UUID
 
 data class ServerConfig(
     val host: String,
-    val port: Int = 9987,
+    val port: Int? = 9987,
     val nickname: String,
     val password: String = "",
 ) {
@@ -15,7 +15,7 @@ data class ServerConfig(
 
     fun validationError(): String? = when {
         host.trim().isEmpty() -> "Server address is required"
-        port !in 1..65535 -> "Port must be between 1 and 65535"
+        port != null && port !in 1..65535 -> "Port must be between 1 and 65535"
         nickname.trim().length !in 3..30 -> "Nickname must contain 3 to 30 characters"
         else -> null
     }
