@@ -28,8 +28,12 @@
    .\gradlew.bat :ts6-protocol:test :audio-opus:testDebugUnitTest :audio-opus:lintDebug :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --stacktrace
    ```
 
-3. Output APK path:
-   - `app/build/outputs/apk/debug/app-debug.apk`
+3. Output APK paths (ABI-split + universal):
+   - `app/build/outputs/apk/debug/app-arm64-v8a-debug.apk`
+   - `app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk`
+   - `app/build/outputs/apk/debug/app-x86_64-debug.apk`
+   - `app/build/outputs/apk/debug/app-x86-debug.apk`
+   - `app/build/outputs/apk/debug/app-universal-debug.apk`
 
 4. Optional physical-device native audio/codec instrumentation tests:
    ```bash
