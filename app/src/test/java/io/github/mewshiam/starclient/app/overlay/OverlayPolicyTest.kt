@@ -133,7 +133,7 @@ class OverlayPolicyTest {
             activeSpeakerIds = setOf(2, 3),
             isSelfSpeaking = true,
         )
-        assertEquals("Zed +2", formatOverlaySpeakerSummary(multi))
+        assertEquals("Me +2", formatOverlaySpeakerSummary(multi))
 
         val silent = selectOverlayParticipants(
             snapshot = snapshot,
