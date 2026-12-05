@@ -118,6 +118,8 @@ class TeamSpeakService : Service() {
     private var reconnectJob: Job? = null
     private var stableConnectionJob: Job? = null
     private var diagnosticsJob: Job? = null
+    private var speakerExpiryJob: Job? = null
+    private val speakerTracker = SpeakerActivityTracker()
     private val queriedStreamClientIds = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
     private var orientationListener: OrientationEventListener? = null
     private var systemAudioCapture: SystemAudioCapture? = null
@@ -249,6 +251,8 @@ class TeamSpeakService : Service() {
         reconnectJob?.cancel()
         stableConnectionJob?.cancel()
         diagnosticsJob?.cancel()
+        speakerExpiryJob?.cancel()
+        speakerTracker.clear()
         session?.close()
         session = null
         pushToTalkPressed.set(false)
@@ -274,6 +278,8 @@ class TeamSpeakService : Service() {
         activeListener = null
         stableConnectionJob?.cancel()
         diagnosticsJob?.cancel()
+        speakerExpiryJob?.cancel()
+        speakerTracker.clear()
         reconnectJob?.cancel()
         connectionJob?.cancel()
 
@@ -398,6 +404,8 @@ class TeamSpeakService : Service() {
         reconnectJob?.cancel()
         stableConnectionJob?.cancel()
         diagnosticsJob?.cancel()
+        speakerExpiryJob?.cancel()
+        speakerTracker.clear()
         if (mutableState.value.status.phase in interruptibleConnectionPhases) {
             session?.close()
         }
@@ -483,6 +491,9 @@ class TeamSpeakService : Service() {
 
             val ownClientId = snapshot.ownClientId
             val currentParticipantIds = snapshot.participants.map { it.id }.toSet()
+            speakerTracker.retainParticipants(currentParticipantIds)?.let { activeIds ->
+                mutableState.update { it.copy(activeSpeakerIds = activeIds) }
+            }
             queriedStreamClientIds.retainAll(currentParticipantIds)
             for (p in snapshot.participants) {
                 if (p.id != ownClientId && queriedStreamClientIds.add(p.id)) {
@@ -492,7 +503,12 @@ class TeamSpeakService : Service() {
         }
 
         override fun onVoiceFrame(frame: VoiceFrame) {
-            if (isListenerActive(this) && connected) audioPlayer.submit(frame)
+            if (!isListenerActive(this) || !connected) return
+            speakerTracker.recordFrame(frame.clientId, frame.encodedData.isNotEmpty())?.let { activeIds ->
+                mutableState.update { it.copy(activeSpeakerIds = activeIds) }
+            }
+            if (!speakerTracker.isEmpty()) ensureSpeakerExpiryRunning()
+            audioPlayer.submit(frame)
         }
 
         override fun onChatMessage(message: ChatMessage) {
@@ -647,11 +663,28 @@ class TeamSpeakService : Service() {
             while (isListenerActive(listener) && listener.connected) {
                 val ts3j = session as? Ts3jSessionClient
                 if (ts3j != null) {
+                    if (!ts3j.checkConnectionHealth()) break
                     val sample = ts3j.sampleDiagnostics()
                     mutableState.update { it.copy(diagnostics = sample) }
                 }
                 delay(DIAGNOSTICS_POLL_INTERVAL_MS)
             }
+        }
+    }
+
+    private fun ensureSpeakerExpiryRunning() {
+        if (speakerExpiryJob?.isActive == true) return
+        val job = serviceScope.launch {
+            while (!speakerTracker.isEmpty()) {
+                delay(SPEAKER_POLL_INTERVAL_MS)
+                speakerTracker.expire()?.let { activeIds ->
+                    mutableState.update { it.copy(activeSpeakerIds = activeIds) }
+                }
+            }
+        }
+        speakerExpiryJob = job
+        job.invokeOnCompletion {
+            if (speakerExpiryJob === job) speakerExpiryJob = null
         }
     }
 
@@ -663,6 +696,8 @@ class TeamSpeakService : Service() {
         activeListener = null
         stableConnectionJob?.cancel()
         diagnosticsJob?.cancel()
+        speakerExpiryJob?.cancel()
+        speakerTracker.clear()
         pushToTalkPressed.set(false)
         microphone.stop()
         audioPlayer.stop()
@@ -689,6 +724,7 @@ class TeamSpeakService : Service() {
                     retryable = true,
                 ),
                 snapshot = SessionSnapshot.Empty,
+                activeSpeakerIds = emptySet(),
                 isTransmitting = false,
                 switchingChannelId = null,
             )
@@ -850,6 +886,7 @@ class TeamSpeakService : Service() {
     private fun updateNetworkAvailability(available: Boolean) {
         networkAvailable.value = available
         if (!available && mutableState.value.status.phase == ConnectionPhase.CONNECTED) {
+            val staleSession = session
             activeListener?.takeIf { it.connected }?.let { listener ->
                 onEstablishedSessionEnded(
                     listener,
@@ -860,6 +897,7 @@ class TeamSpeakService : Service() {
                     ),
                 )
             }
+            serviceScope.launch { runCatching { staleSession?.close() } }
         }
         if (!available && mutableState.value.status.phase == ConnectionPhase.RECONNECTING) {
             mutableState.update { current ->
@@ -1313,6 +1351,54 @@ class TeamSpeakService : Service() {
         }
     }
 
+    private fun subscribeChannel(channelId: Int) {
+        if (mutableState.value.status.phase != ConnectionPhase.CONNECTED) return
+        mutableState.update { it.copy(channelError = null) }
+        serviceScope.launch {
+            runCatching {
+                sessionMutex.withLock {
+                    session?.subscribeChannel(channelId) ?: error(getString(R.string.service_not_connected))
+                }
+            }.onFailure { error ->
+                mutableState.update { state ->
+                    state.copy(channelError = getString(R.string.service_channel_subscribe_failed, error.conciseMessage()))
+                }
+            }
+        }
+    }
+
+    private fun unsubscribeChannel(channelId: Int) {
+        if (mutableState.value.status.phase != ConnectionPhase.CONNECTED) return
+        mutableState.update { it.copy(channelError = null) }
+        serviceScope.launch {
+            runCatching {
+                sessionMutex.withLock {
+                    session?.unsubscribeChannel(channelId) ?: error(getString(R.string.service_not_connected))
+                }
+            }.onFailure { error ->
+                mutableState.update { state ->
+                    state.copy(channelError = getString(R.string.service_channel_subscribe_failed, error.conciseMessage()))
+                }
+            }
+        }
+    }
+
+    private fun subscribeAllChannels() {
+        if (mutableState.value.status.phase != ConnectionPhase.CONNECTED) return
+        mutableState.update { it.copy(channelError = null) }
+        serviceScope.launch {
+            runCatching {
+                sessionMutex.withLock {
+                    session?.subscribeAllChannels() ?: error(getString(R.string.service_not_connected))
+                }
+            }.onFailure { error ->
+                mutableState.update { state ->
+                    state.copy(channelError = getString(R.string.service_channel_subscribe_failed, error.conciseMessage()))
+                }
+            }
+        }
+    }
+
     private fun calculateScreenDimensions(maxDimension: Int): Pair<Int, Int> {
         val metrics = resources.displayMetrics
         val rawWidth = metrics.widthPixels
@@ -1716,6 +1802,24 @@ class TeamSpeakService : Service() {
             this@TeamSpeakService.joinChannel(channelId, password)
         }
 
+        fun subscribeChannel(channelId: Int) {
+            this@TeamSpeakService.subscribeChannel(channelId)
+        }
+
+        fun unsubscribeChannel(channelId: Int) {
+            this@TeamSpeakService.unsubscribeChannel(channelId)
+        }
+
+        fun subscribeAllChannels() {
+            this@TeamSpeakService.subscribeAllChannels()
+        }
+
+        fun requestClientInfo(clientId: Int) {
+            serviceScope.launch {
+                runCatching { session?.requestClientInfo(clientId) }
+            }
+        }
+
         fun sendChatMessage(target: ChatTarget, targetId: Int = 0, message: String) {
             val trimmed = message.trim()
             if (trimmed.isEmpty()) return
@@ -1938,7 +2042,8 @@ class TeamSpeakService : Service() {
         private const val NOTIFICATION_CHANNEL_ID = "starclient_connection"
         private const val NOTIFICATION_ID = 4103
         private const val STABLE_CONNECTION_MS = 30_000L
-        private const val DIAGNOSTICS_POLL_INTERVAL_MS = 3_000L
+        private const val DIAGNOSTICS_POLL_INTERVAL_MS = 2_000L
+        private const val SPEAKER_POLL_INTERVAL_MS = 150L
         private const val PENDING_CHAT_ECHO_TTL_MS = 15_000L
         private const val MAX_CHAT_HISTORY = 200
         private const val MAX_PARTICIPANT_VOLUME_PERCENT = 200

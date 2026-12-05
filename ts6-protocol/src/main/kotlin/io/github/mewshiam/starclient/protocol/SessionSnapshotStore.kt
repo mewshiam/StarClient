@@ -5,14 +5,21 @@ internal class SessionSnapshotStore {
     private val channels = linkedMapOf<Int, Ts3Channel>()
     private val participants = linkedMapOf<Int, Ts3Participant>()
     private val streams = linkedMapOf<String, Ts6StreamInfo>()
+    private val serverGroups = linkedMapOf<Int, Ts3Group>()
+    private val channelGroups = linkedMapOf<Int, Ts3Group>()
+    private val subscribedChannelIds = linkedSetOf<Int>()
 
     fun clear() = synchronized(lock) {
         channels.clear()
         participants.clear()
         streams.clear()
+        serverGroups.clear()
+        channelGroups.clear()
+        subscribedChannelIds.clear()
     }
 
     fun putChannel(channel: Ts3Channel) = synchronized(lock) {
+        if (channel.isSubscribed) subscribedChannelIds.add(channel.id)
         channels[channel.id] = channel
     }
 
@@ -22,6 +29,48 @@ internal class SessionSnapshotStore {
 
     fun removeChannel(id: Int) = synchronized(lock) {
         channels.remove(id)
+        subscribedChannelIds.remove(id)
+    }
+
+    fun setChannelSubscribed(id: Int, subscribed: Boolean) = synchronized(lock) {
+        if (subscribed) {
+            subscribedChannelIds.add(id)
+        } else {
+            subscribedChannelIds.remove(id)
+        }
+        channels[id]?.let { channels[id] = it.copy(isSubscribed = subscribed) }
+    }
+
+    fun putServerGroup(group: Ts3Group) = synchronized(lock) {
+        serverGroups[group.id] = group
+    }
+
+    fun putChannelGroup(group: Ts3Group) = synchronized(lock) {
+        channelGroups[group.id] = group
+    }
+
+    fun addServerGroupToDatabaseClient(databaseId: Int, groupId: Int) = synchronized(lock) {
+        if (databaseId <= 0 || groupId <= 0) return@synchronized
+        participants.entries
+            .filter { it.value.databaseId == databaseId }
+            .forEach { (id, participant) ->
+                if (groupId !in participant.serverGroupIds) {
+                    participants[id] = participant.copy(serverGroupIds = participant.serverGroupIds + groupId)
+                }
+            }
+    }
+
+    fun removeServerGroupFromDatabaseClient(databaseId: Int, groupId: Int) = synchronized(lock) {
+        if (databaseId <= 0 || groupId <= 0) return@synchronized
+        participants.entries
+            .filter { it.value.databaseId == databaseId }
+            .forEach { (id, participant) ->
+                if (groupId in participant.serverGroupIds) {
+                    participants[id] = participant.copy(
+                        serverGroupIds = participant.serverGroupIds.filterNot { it == groupId },
+                    )
+                }
+            }
     }
 
     fun putParticipant(participant: Ts3Participant) = synchronized(lock) {
@@ -56,9 +105,13 @@ internal class SessionSnapshotStore {
     fun snapshot(): SessionSnapshot = synchronized(lock) {
         val countsByChannel = participants.values.groupingBy { it.channelId }.eachCount()
         val streamsByClient = streams.values.groupBy { it.clientId }
+        val subscribedCopy = subscribedChannelIds.toSet()
         SessionSnapshot(
             channels = channels.values.map { channel ->
-                channel.copy(clientCount = countsByChannel[channel.id] ?: 0)
+                channel.copy(
+                    clientCount = countsByChannel[channel.id] ?: 0,
+                    isSubscribed = channel.isSubscribed || channel.id in subscribedCopy,
+                )
             },
             participants = participants.values.map { participant ->
                 val clientStreams = streamsByClient[participant.id].orEmpty()
@@ -69,6 +122,9 @@ internal class SessionSnapshotStore {
                 )
             }.sortedBy { it.nickname.lowercase() },
             activeStreams = streams.values.toList(),
+            serverGroups = serverGroups.toMap(),
+            channelGroups = channelGroups.toMap(),
+            subscribedChannelIds = subscribedCopy,
         )
     }
 }

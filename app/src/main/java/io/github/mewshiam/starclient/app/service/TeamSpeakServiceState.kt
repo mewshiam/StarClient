@@ -82,7 +82,58 @@ data class TeamSpeakServiceState(
     val autoAcceptStreamViewers: Boolean = true,
     val pendingViewerRequests: List<StreamViewer> = emptyList(),
     val activeViewers: List<StreamViewer> = emptyList(),
+    val activeSpeakerIds: Set<Int> = emptySet(),
 ) {
     val totalUnreadChat: Int
         get() = unreadServerChat + unreadChannelChat + unreadPrivatePeers.values.sum()
+
+    val isSelfSpeaking: Boolean
+        get() = when (microphoneMode) {
+            MicrophoneMode.OFF -> isSharingSystemAudio
+            MicrophoneMode.PUSH_TO_TALK -> isTransmitting
+            MicrophoneMode.VOICE_ACTIVITY -> isVadGateOpen
+            MicrophoneMode.CONTINUOUS -> isTransmitting
+        }
+}
+
+internal class SpeakerActivityTracker(
+    private val holdMs: Long = DEFAULT_SPEAK_HOLD_MS,
+    private val nowMs: () -> Long = System::currentTimeMillis,
+) {
+    private val lock = Any()
+    private val lastActiveMs = mutableMapOf<Int, Long>()
+
+    fun recordFrame(clientId: Int, hasAudio: Boolean): Set<Int>? = synchronized(lock) {
+        val currentIds = lastActiveMs.keys.toSet()
+        if (hasAudio) {
+            lastActiveMs[clientId] = nowMs()
+            val updatedIds = lastActiveMs.keys.toSet()
+            if (updatedIds == currentIds) null else updatedIds
+        } else if (lastActiveMs.remove(clientId) != null) {
+            lastActiveMs.keys.toSet()
+        } else {
+            null
+        }
+    }
+
+    fun expire(): Set<Int>? = synchronized(lock) {
+        if (lastActiveMs.isEmpty()) return@synchronized null
+        val cutoff = nowMs() - holdMs
+        val removed = lastActiveMs.entries.removeAll { (_, seenMs) -> seenMs <= cutoff }
+        if (removed) lastActiveMs.keys.toSet() else null
+    }
+
+    fun retainParticipants(validIds: Set<Int>): Set<Int>? = synchronized(lock) {
+        if (lastActiveMs.isEmpty()) return@synchronized null
+        val removed = lastActiveMs.keys.retainAll(validIds)
+        if (removed) lastActiveMs.keys.toSet() else null
+    }
+
+    fun isEmpty(): Boolean = synchronized(lock) { lastActiveMs.isEmpty() }
+
+    fun clear() = synchronized(lock) { lastActiveMs.clear() }
+
+    companion object {
+        const val DEFAULT_SPEAK_HOLD_MS = 400L
+    }
 }

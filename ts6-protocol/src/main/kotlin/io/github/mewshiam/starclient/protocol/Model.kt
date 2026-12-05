@@ -49,6 +49,9 @@ data class Ts3Channel(
     val clientCount: Int,
     val hasPassword: Boolean,
     val isDefault: Boolean,
+    val isSubscribed: Boolean = false,
+    val neededTalkPower: Int = 0,
+    val topic: String = "",
 )
 
 enum class StreamType(val value: Int) {
@@ -167,6 +170,14 @@ data class PokeNotification(
     val timestampMs: Long = System.currentTimeMillis(),
 )
 
+data class Ts3Group(
+    val id: Int,
+    val name: String,
+    val sortId: Int = 0,
+    val nameMode: Int = 0,
+    val iconId: Long = 0L,
+)
+
 data class Ts3Participant(
     val id: Int,
     val channelId: Int,
@@ -180,6 +191,17 @@ data class Ts3Participant(
     val hasActiveCamera: Boolean = false,
     val hasActiveScreen: Boolean = false,
     val hasActiveStream: Boolean = false,
+    val serverGroupIds: List<Int> = emptyList(),
+    val channelGroupId: Int = 0,
+    val databaseId: Int = 0,
+    val talkPower: Int = 0,
+    val isPrioritySpeaker: Boolean = false,
+    val isChannelCommander: Boolean = false,
+    val countryCode: String = "",
+    val description: String = "",
+    val platform: String = "",
+    val version: String = "",
+    val totalConnections: Int = 0,
 )
 
 data class SessionSnapshot(
@@ -187,6 +209,9 @@ data class SessionSnapshot(
     val participants: List<Ts3Participant> = emptyList(),
     val ownClientId: Int? = null,
     val activeStreams: List<Ts6StreamInfo> = emptyList(),
+    val serverGroups: Map<Int, Ts3Group> = emptyMap(),
+    val channelGroups: Map<Int, Ts3Group> = emptyMap(),
+    val subscribedChannelIds: Set<Int> = emptySet(),
 ) {
     val currentChannelId: Int?
         get() = participants.firstOrNull { it.id == ownClientId }?.channelId

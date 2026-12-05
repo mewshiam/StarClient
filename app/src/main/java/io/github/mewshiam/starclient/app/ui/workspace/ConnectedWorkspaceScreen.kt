@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -53,15 +54,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.mewshiam.starclient.app.R
 import io.github.mewshiam.starclient.app.data.UserPreferences
 import io.github.mewshiam.starclient.app.service.MicrophoneMode
+import io.github.mewshiam.starclient.app.service.ParticipantAudioSettings
 import io.github.mewshiam.starclient.app.service.StreamViewer
 import io.github.mewshiam.starclient.app.service.TeamSpeakServiceState
+import io.github.mewshiam.starclient.app.service.audioControlKey
 import io.github.mewshiam.starclient.app.ui.components.ConnectionPhasePill
 import io.github.mewshiam.starclient.app.ui.components.LtrText
 import io.github.mewshiam.starclient.app.ui.settings.SettingsScreen
@@ -91,6 +96,10 @@ fun ConnectedWorkspaceScreen(
     onVadThresholdChanged: (Float) -> Unit,
     onSuppressionModeChanged: (SuppressionMode) -> Unit,
     onJoinChannel: (Int, String) -> Unit,
+    onSubscribeChannel: (Int) -> Unit,
+    onUnsubscribeChannel: (Int) -> Unit,
+    onSubscribeAllChannels: () -> Unit,
+    onRequestClientInfo: (Int) -> Unit,
     onSendChatMessage: (ChatTarget, Int, String) -> Unit,
     onMarkChatRead: (ChatTarget, Int) -> Unit,
     onPokeClient: (Int, String) -> Unit,
@@ -137,6 +146,7 @@ fun ConnectedWorkspaceScreen(
     var showDisconnectConfirm by remember { mutableStateOf(false) }
     var showAwayDialog by remember { mutableStateOf(false) }
     var showNicknameDialog by remember { mutableStateOf(false) }
+    var showProfileSheet by remember { mutableStateOf(false) }
     var showSettingsSheet by remember { mutableStateOf(false) }
 
     val ownParticipant = state.snapshot.participants.firstOrNull { it.id == state.snapshot.ownClientId }
@@ -182,6 +192,18 @@ fun ConnectedWorkspaceScreen(
                         }
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(
+                                onClick = {
+                                    ownParticipant?.id?.let(onRequestClientInfo)
+                                    showProfileSheet = true
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Info,
+                                    contentDescription = stringResource(R.string.profile_title),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                             IconButton(onClick = { showAwayDialog = true }) {
                                 Icon(
                                     imageVector = Icons.Outlined.PauseCircle,
@@ -302,6 +324,10 @@ fun ConnectedWorkspaceScreen(
                     compactMode = userPreferences.compactChannelList,
                     singleTapJoin = userPreferences.singleTapJoinChannel,
                     onJoinChannel = onJoinChannel,
+                    onSubscribeChannel = onSubscribeChannel,
+                    onUnsubscribeChannel = onUnsubscribeChannel,
+                    onSubscribeAllChannels = onSubscribeAllChannels,
+                    onRequestClientInfo = onRequestClientInfo,
                     onParticipantMutedChange = onParticipantMutedChange,
                     onParticipantVolumeChange = onParticipantVolumeChange,
                     onWatchStream = { clientId, streamId ->
@@ -472,6 +498,36 @@ fun ConnectedWorkspaceScreen(
                 TextButton(onClick = { showNicknameDialog = false }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
+    }
+
+    if (showProfileSheet && ownParticipant != null) {
+        val clipboard = LocalClipboardManager.current
+        val copiedMsg = stringResource(R.string.action_copied)
+        val key = ownParticipant.audioControlKey()
+        val audioSettings = state.participantAudioSettings[key] ?: ParticipantAudioSettings()
+        ModalBottomSheet(
+            onDismissRequest = { showProfileSheet = false },
+            containerColor = starColors.panel,
+        ) {
+            ParticipantDetailsSheetContent(
+                participant = ownParticipant,
+                state = state,
+                isOwn = true,
+                audioSettings = audioSettings,
+                onCopyUid = {
+                    clipboard.setText(AnnotatedString(ownParticipant.uniqueIdentifier))
+                    scope.launch { snackbarHostState.showSnackbar(copiedMsg) }
+                },
+                onEditNickname = {
+                    showProfileSheet = false
+                    showNicknameDialog = true
+                },
+                onOpenAway = {
+                    showProfileSheet = false
+                    showAwayDialog = true
+                },
+            )
+        }
     }
 
     if (showSettingsSheet) {

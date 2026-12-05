@@ -253,4 +253,24 @@
     <string name="settings_version">Version %1$s (%2$d)</string>
     <string name="about_credits_title">Crédits &amp; Licences</string>
     <string name="about_credits_body">StarClient est un client communautaire TeamSpeak 6 sous licence GNU AGPL-3.0, basé sur astrum-go/astrum-ts6, monet4070/ts3-mobile, Manevolent/ts3j, Opus, RNNoise, DeepFilterNet et WebRTC.</string>
+
+    <string name="service_channel_subscribe_failed">Échec de la mise à jour de l’abonnement : %1$s</string>
+    <string name="channels_subscribe_all">Tout s’abonner</string>
+    <string name="channel_subscribe">S’abonner</string>
+    <string name="channel_unsubscribe">Se désabonner</string>
+    <string name="channel_subscribed_badge">Abonné</string>
+    <string name="channel_not_subscribed_badge">Non abonné</string>
+    <string name="channel_needed_talk_power">Pouvoir de parole requis : %1$d</string>
+    <string name="channel_already_joined">Vous êtes dans ce canal</string>
+    <string name="profile_title">Mon profil et grades</string>
+    <string name="participant_server_groups">Groupes serveur (Grades)</string>
+    <string name="participant_channel_group">Groupe de canal</string>
+    <string name="participant_no_groups">Aucun grade attribué</string>
+    <string name="participant_talk_power">Pouvoir de parole</string>
+    <string name="participant_client_db_id">ID client / BDD</string>
+    <string name="participant_country">Pays</string>
+    <string name="participant_version">Client</string>
+    <string name="participant_connections">Connexions</string>
+    <string name="participant_description">Description</string>
+    <string name="participant_speaking">Parle</string>
 </resources>

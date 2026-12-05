@@ -253,4 +253,24 @@
     <string name="settings_version">Sürüm %1$s (%2$d)</string>
     <string name="about_credits_title">Açık Kaynak Lisansları</string>
     <string name="about_credits_body">StarClient, GNU AGPL-3.0 lisanslı resmi olmayan bir TeamSpeak 6 topluluk istemcisidir. astrum-go/astrum-ts6, monet4070/ts3-mobile, Manevolent/ts3j, Opus, RNNoise, DeepFilterNet ve WebRTC temellidir.</string>
+
+    <string name="service_channel_subscribe_failed">Kanal aboneliği güncellenemedi: %1$s</string>
+    <string name="channels_subscribe_all">Tümüne Abone Ol</string>
+    <string name="channel_subscribe">Abone Ol</string>
+    <string name="channel_unsubscribe">Aboneliği Kaldır</string>
+    <string name="channel_subscribed_badge">Abone</string>
+    <string name="channel_not_subscribed_badge">Abone değil</string>
+    <string name="channel_needed_talk_power">Gereken konuşma gücü: %1$d</string>
+    <string name="channel_already_joined">Bu kanaldasınız</string>
+    <string name="profile_title">Profilim ve Yetkilerim</string>
+    <string name="participant_server_groups">Sunucu Grupları (Yetkiler)</string>
+    <string name="participant_channel_group">Kanal Grubu</string>
+    <string name="participant_no_groups">Yetki atanmamış</string>
+    <string name="participant_talk_power">Konuşma Gücü</string>
+    <string name="participant_client_db_id">İstemci / VT Kimliği</string>
+    <string name="participant_country">Ülke</string>
+    <string name="participant_version">İstemci</string>
+    <string name="participant_connections">Bağlantılar</string>
+    <string name="participant_description">Açıklama</string>
+    <string name="participant_speaking">Konuşuyor</string>
 </resources>

@@ -53,4 +53,12 @@ class ConnectionFailureTest {
             ),
         )
     }
+
+    @Test
+    fun connectionHealthDetectsClosedSocketAndHeartbeatTimeout() {
+        assertTrue(evaluateConnectionHealth(isConnected = true, lastResponseMs = 10_000L, nowMs = 15_000L, heartbeatTimeoutMs = 12_000L).isHealthy)
+        assertTrue(evaluateConnectionHealth(isConnected = true, lastResponseMs = 0L, nowMs = 50_000L, heartbeatTimeoutMs = 12_000L).isHealthy)
+        assertFalse(evaluateConnectionHealth(isConnected = false, lastResponseMs = 10_000L, nowMs = 10_500L, heartbeatTimeoutMs = 12_000L).isHealthy)
+        assertFalse(evaluateConnectionHealth(isConnected = true, lastResponseMs = 10_000L, nowMs = 22_000L, heartbeatTimeoutMs = 12_000L).isHealthy)
+    }
 }

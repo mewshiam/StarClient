@@ -10,14 +10,21 @@ import com.github.manevolent.ts3j.audio.Microphone
 import com.github.manevolent.ts3j.event.ChannelCreateEvent
 import com.github.manevolent.ts3j.event.ChannelDeletedEvent
 import com.github.manevolent.ts3j.event.ChannelEditedEvent
+import com.github.manevolent.ts3j.event.ChannelGroupListEvent
 import com.github.manevolent.ts3j.event.ChannelListEvent
 import com.github.manevolent.ts3j.event.ChannelMovedEvent
+import com.github.manevolent.ts3j.event.ChannelSubscribedEvent
+import com.github.manevolent.ts3j.event.ChannelUnsubscribedEvent
+import com.github.manevolent.ts3j.event.ClientChannelGroupChangedEvent
 import com.github.manevolent.ts3j.event.ClientJoinEvent
 import com.github.manevolent.ts3j.event.ClientLeaveEvent
 import com.github.manevolent.ts3j.event.ClientMovedEvent
 import com.github.manevolent.ts3j.event.ClientPokeEvent
 import com.github.manevolent.ts3j.event.ClientUpdatedEvent
 import com.github.manevolent.ts3j.event.DisconnectedEvent
+import com.github.manevolent.ts3j.event.ServerGroupClientAddedEvent
+import com.github.manevolent.ts3j.event.ServerGroupClientDeletedEvent
+import com.github.manevolent.ts3j.event.ServerGroupListEvent
 import com.github.manevolent.ts3j.event.TS3Listener
 import com.github.manevolent.ts3j.event.TextMessageEvent
 import com.github.manevolent.ts3j.event.UnknownTeamspeakEvent
@@ -47,6 +54,7 @@ class Ts3jSessionClient(
     private val dnsServersProvider: () -> List<String> = { emptyList() },
 ) : Ts3SessionClient {
     private val generation = AtomicLong(0L)
+    private val disconnectedToken = AtomicLong(-1L)
     private val snapshotStore = SessionSnapshotStore()
 
     @Volatile
@@ -76,6 +84,7 @@ class Ts3jSessionClient(
 
         disconnectQuietly()
         val token = generation.incrementAndGet()
+        disconnectedToken.set(-1L)
         this.listener = listener
         snapshotStore.clear()
         emitStatus(token, ConnectionStatus(ConnectionPhase.CONNECTING))
@@ -152,7 +161,7 @@ class Ts3jSessionClient(
             }
             publishSnapshot(token)
             emitStatus(token, ConnectionStatus(ConnectionPhase.CONNECTED))
-            queryActiveStreams(client)
+            queryInitialSessionDetails(client, token)
         } catch (error: Throwable) {
             val reportedError = asynchronousFailure.get() ?: error.withNetworkDiagnostics(client)
             logFailure("connection failed", reportedError)
@@ -177,7 +186,8 @@ class Ts3jSessionClient(
             listener?.onStatusChanged(ConnectionStatus())
             return
         }
-        generation.incrementAndGet()
+        val token = generation.incrementAndGet()
+        disconnectedToken.set(token)
         listener?.onStatusChanged(ConnectionStatus(ConnectionPhase.DISCONNECTING))
         try {
             runCatching { current.disconnect(reason) }
@@ -196,37 +206,112 @@ class Ts3jSessionClient(
 
     override fun joinChannel(channelId: Int, password: String) {
         require(channelId > 0) { "Invalid channel ID" }
-        val current = socket?.takeIf { it.isConnected }
-            ?: error("Not connected to a TeamSpeak server")
-        current.joinChannel(channelId, password)
+        val current = requireConnectedClient()
+        try {
+            current.joinChannel(channelId, password)
+        } catch (error: Throwable) {
+            if (error.isTransportFailure()) checkConnectionHealth()
+            throw error
+        }
         snapshotStore.updateParticipant(current.clientId) { participant ->
             participant.copy(channelId = channelId)
         }
+        snapshotStore.setChannelSubscribed(channelId, true)
         publishSnapshot(generation.get())
         queryActiveStreams(current)
+    }
+
+    override fun subscribeChannel(channelId: Int) {
+        require(channelId > 0) { "Invalid channel ID" }
+        val current = requireConnectedClient()
+        executeCheckedCommand(current, "channelsubscribe", "cid" to channelId.toString())
+        snapshotStore.setChannelSubscribed(channelId, true)
+        publishSnapshot(generation.get())
+    }
+
+    override fun unsubscribeChannel(channelId: Int) {
+        require(channelId > 0) { "Invalid channel ID" }
+        val current = requireConnectedClient()
+        executeCheckedCommand(current, "channelunsubscribe", "cid" to channelId.toString())
+        snapshotStore.setChannelSubscribed(channelId, false)
+        publishSnapshot(generation.get())
+    }
+
+    override fun subscribeAllChannels() {
+        val current = requireConnectedClient()
+        try {
+            current.subscribeAll()
+        } catch (error: Throwable) {
+            if (error.isTransportFailure()) checkConnectionHealth()
+            throw error
+        }
+        publishSnapshot(generation.get())
+    }
+
+    override fun requestClientInfo(clientId: Int) {
+        if (clientId <= 0) return
+        val current = socket?.takeIf { it.isConnected } ?: return
+        val token = generation.get()
+        sendRawCommand("clientinfo", "clid" to clientId.toString()) { resp ->
+            val map = resp?.toMap() ?: return@sendRawCommand
+            mergeClientInfo(clientId, map, current, token)
+        }
+    }
+
+    private fun executeCheckedCommand(
+        client: LocalTeamspeakClientSocket,
+        name: String,
+        vararg params: Pair<String, String>,
+    ) {
+        val cmd = SingleCommand(
+            name,
+            ProtocolRole.CLIENT,
+            params.map { (k, v) -> Ts3Parameter(k, v) },
+        )
+        try {
+            client.executeCommand(cmd).get(5_000L)
+        } catch (error: Throwable) {
+            if (error.isTransportFailure()) checkConnectionHealth()
+            throw error
+        }
+    }
+
+    private fun requireConnectedClient(): LocalTeamspeakClientSocket {
+        val current = socket
+        if (current != null && current.isConnected) return current
+        if (current != null) checkConnectionHealth()
+        error("Not connected to a TeamSpeak server")
     }
 
     override fun sendTextMessage(target: ChatTarget, targetId: Int, message: String) {
         val trimmed = message.trim()
         if (trimmed.isEmpty()) return
-        val current = socket?.takeIf { it.isConnected }
-            ?: error("Not connected to a TeamSpeak server")
-        when (target) {
-            ChatTarget.SERVER -> current.sendServerMessage(trimmed)
-            ChatTarget.CHANNEL -> {
-                val channelId = if (targetId > 0) targetId else snapshotStore.snapshot().currentChannelId ?: 0
-                if (channelId > 0) current.sendChannelMessage(channelId, trimmed)
+        val current = requireConnectedClient()
+        try {
+            when (target) {
+                ChatTarget.SERVER -> current.sendServerMessage(trimmed)
+                ChatTarget.CHANNEL -> {
+                    val channelId = if (targetId > 0) targetId else snapshotStore.snapshot().currentChannelId ?: 0
+                    if (channelId > 0) current.sendChannelMessage(channelId, trimmed)
+                }
+                ChatTarget.PRIVATE -> {
+                    if (targetId > 0) current.sendPrivateMessage(targetId, trimmed)
+                }
             }
-            ChatTarget.PRIVATE -> {
-                if (targetId > 0) current.sendPrivateMessage(targetId, trimmed)
-            }
+        } catch (error: Throwable) {
+            if (error.isTransportFailure()) checkConnectionHealth()
+            throw error
         }
     }
 
     override fun pokeClient(clientId: Int, message: String) {
-        val current = socket?.takeIf { it.isConnected }
-            ?: error("Not connected to a TeamSpeak server")
-        current.clientPoke(clientId, message.trim().take(100))
+        val current = requireConnectedClient()
+        try {
+            current.clientPoke(clientId, message.trim().take(100))
+        } catch (error: Throwable) {
+            if (error.isTransportFailure()) checkConnectionHealth()
+            throw error
+        }
     }
 
     override fun setAway(away: Boolean, message: String) {
@@ -245,16 +330,14 @@ class Ts3jSessionClient(
     override fun changeNickname(nickname: String) {
         val trimmed = nickname.trim()
         if (trimmed.length !in 3..30) return
-        val current = socket?.takeIf { it.isConnected }
-            ?: error("Not connected to a TeamSpeak server")
+        val current = requireConnectedClient()
         current.setNickname(trimmed)
         snapshotStore.updateParticipant(current.clientId) { it.copy(nickname = trimmed) }
         publishSnapshot(generation.get())
     }
 
     override fun kickClient(clientId: Int, fromServer: Boolean, reason: String) {
-        val current = socket?.takeIf { it.isConnected }
-            ?: error("Not connected to a TeamSpeak server")
+        val current = requireConnectedClient()
         val safeReason = reason.trim().take(80)
         if (fromServer) {
             current.kick(listOf(clientId), safeReason)
@@ -267,6 +350,30 @@ class Ts3jSessionClient(
             )
         }
     }
+
+    fun checkConnectionHealth(nowMs: Long = System.currentTimeMillis()): Boolean {
+        val token = generation.get()
+        val current = socket ?: return false
+        val health = evaluateConnectionHealth(
+            isConnected = current.isConnected,
+            lastResponseMs = readLastResponseMs(current),
+            nowMs = nowMs,
+            heartbeatTimeoutMs = HEARTBEAT_TIMEOUT_MS,
+        )
+        if (health.isHealthy) return true
+
+        logDiagnostic("connection health check failed: ${health.reason} (state=${current.state})")
+        notifyDisconnectedOnce(
+            client = current,
+            token = token,
+            reason = health.reason ?: "Connection lost",
+            retryable = true,
+        )
+        return false
+    }
+
+    private fun readLastResponseMs(current: LocalTeamspeakClientSocket): Long? =
+        runCatching { (lastResponseField?.get(current) as? Number)?.toLong() }.getOrNull()
 
     fun sampleDiagnostics(): ConnectionDiagnostics {
         val current = socket?.takeIf { it.isConnected } ?: return ConnectionDiagnostics()
@@ -404,8 +511,11 @@ class Ts3jSessionClient(
         vararg params: Pair<String, String>,
         onSuccess: ((SingleCommand?) -> Unit)? = null,
     ) {
-        val current = socket?.takeIf { it.isConnected }
-            ?: error("Not connected to a TeamSpeak server")
+        val current = socket ?: error("Not connected to a TeamSpeak server")
+        if (!current.isConnected) {
+            checkConnectionHealth()
+            error("Not connected to a TeamSpeak server")
+        }
         try {
             val cmd = SingleCommand(
                 name,
@@ -423,10 +533,12 @@ class Ts3jSessionClient(
                     onSuccess?.invoke(firstCmd)
                 } catch (cmdErr: Throwable) {
                     logDiagnostic("<- ERR [$name]: ${cmdErr.message}")
+                    if (cmdErr.isTransportFailure()) checkConnectionHealth()
                 }
             }
         } catch (error: Throwable) {
             logFailure("failed to send command $name", error)
+            if (error.isTransportFailure()) checkConnectionHealth()
         }
     }
 
@@ -451,6 +563,24 @@ class Ts3jSessionClient(
         override fun set(p0: Float) { value = p0.toString() }
         override fun set(p0: Double) { value = p0.toString() }
         override fun toString(): String = "$key=${Ts3String.escape(value)}"
+    }
+
+    private fun queryInitialSessionDetails(client: LocalTeamspeakClientSocket, token: Long) {
+        val ownId = client.clientId
+        commandExecutor.execute {
+            if (token != generation.get() || !client.isConnected) return@execute
+            if (ownId > 0) {
+                requestClientInfo(ownId)
+            }
+            try {
+                Thread.sleep(300)
+            } catch (ignored: InterruptedException) {}
+            if (token != generation.get() || !client.isConnected) return@execute
+            val otherParticipants = snapshotStore.snapshot().participants.filter { it.id != ownId }
+            for (p in otherParticipants) {
+                requestStreamInfo(p.id)
+            }
+        }
     }
 
     private fun queryActiveStreams(client: LocalTeamspeakClientSocket) {
@@ -481,19 +611,79 @@ class Ts3jSessionClient(
         token: Long,
     ): TS3Listener = object : TS3Listener {
         override fun onDisconnected(event: DisconnectedEvent) {
-            if (token != generation.get()) return
-            socket = null
-            runCatching { client.close() }
-            snapshotStore.clear()
-            listener?.onSnapshotChanged(SessionSnapshot.Empty)
-            emitStatus(
-                token,
-                ConnectionStatus(
-                    ConnectionPhase.DISCONNECTED,
-                    "Server closed the connection (${event.reasonId})",
-                    retryable = event.reasonId !in TERMINAL_DISCONNECT_REASONS,
+            val reasonMsg = event.reasonMessage?.takeIf(String::isNotBlank)
+            val detail = if (reasonMsg != null) {
+                "Server closed the connection (${event.reasonId}): $reasonMsg"
+            } else {
+                "Server closed the connection (${event.reasonId})"
+            }
+            notifyDisconnectedOnce(
+                client = client,
+                token = token,
+                reason = detail,
+                retryable = event.reasonId !in TERMINAL_DISCONNECT_REASONS,
+            )
+        }
+
+        override fun onServerGroupList(event: ServerGroupListEvent) {
+            val map = event.map ?: return
+            val id = map.intValue("sgid") ?: return
+            val name = map["name"].orEmpty()
+            snapshotStore.putServerGroup(
+                Ts3Group(
+                    id = id,
+                    name = name,
+                    sortId = map.intValue("sortid") ?: 0,
+                    nameMode = map.intValue("namemode") ?: 0,
+                    iconId = map["iconid"]?.toLongOrNull() ?: 0L,
                 ),
             )
+            publishSnapshotWhenConnected(client, token)
+        }
+
+        override fun onChannelGroupList(event: ChannelGroupListEvent) {
+            val map = event.map ?: return
+            val id = map.intValue("cgid") ?: return
+            val name = map["name"].orEmpty()
+            snapshotStore.putChannelGroup(
+                Ts3Group(
+                    id = id,
+                    name = name,
+                    sortId = map.intValue("sortid") ?: 0,
+                    nameMode = map.intValue("namemode") ?: 0,
+                    iconId = map["iconid"]?.toLongOrNull() ?: 0L,
+                ),
+            )
+            publishSnapshotWhenConnected(client, token)
+        }
+
+        override fun onChannelSubscribed(event: ChannelSubscribedEvent) {
+            snapshotStore.setChannelSubscribed(event.channelId, true)
+            publishSnapshotWhenConnected(client, token)
+        }
+
+        override fun onChannelUnsubscribed(event: ChannelUnsubscribedEvent) {
+            snapshotStore.setChannelSubscribed(event.channelId, false)
+            publishSnapshotWhenConnected(client, token)
+        }
+
+        override fun onClientChannelGroupChanged(event: ClientChannelGroupChangedEvent) {
+            snapshotStore.updateParticipant(event.clientId) {
+                it.copy(channelGroupId = event.channelGroupId)
+            }
+            publishSnapshotWhenConnected(client, token)
+        }
+
+        override fun onServerGroupClientAdded(event: ServerGroupClientAddedEvent) {
+            val dbId = event.map?.intValue("cldbid") ?: event.clientId
+            snapshotStore.addServerGroupToDatabaseClient(dbId, event.serverGroupId)
+            publishSnapshotWhenConnected(client, token)
+        }
+
+        override fun onServerGroupClientDeleted(event: ServerGroupClientDeletedEvent) {
+            val dbId = event.map?.intValue("cldbid") ?: event.clientId
+            snapshotStore.removeServerGroupFromDatabaseClient(dbId, event.serverGroupId)
+            publishSnapshotWhenConnected(client, token)
         }
 
         override fun onChannelList(event: ChannelListEvent) {
@@ -692,7 +882,44 @@ class Ts3jSessionClient(
                 logDiagnostic("<- CLIENT LEFT: clid=$clid stream=$streamId")
                 listener?.onStreamClientLeft(streamId, clid)
             }
+            "notifyclientinfo" -> {
+                val clid = map.intValue("clid") ?: event.invokerId
+                if (clid > 0) mergeClientInfo(clid, map, client, token)
+            }
         }
+    }
+
+    private fun mergeClientInfo(
+        clientId: Int,
+        map: Map<String, String>,
+        client: LocalTeamspeakClientSocket,
+        token: Long,
+    ) {
+        snapshotStore.updateParticipant(clientId) { it.withUpdates(map) }
+        publishSnapshotWhenConnected(client, token)
+    }
+
+    private fun notifyDisconnectedOnce(
+        client: LocalTeamspeakClientSocket,
+        token: Long,
+        reason: String,
+        retryable: Boolean,
+    ) {
+        if (token != generation.get()) return
+        val previous = disconnectedToken.getAndSet(token)
+        if (previous == token) return
+        if (socket === client) socket = null
+        runCatching { client.close() }
+        snapshotStore.clear()
+        listener?.onSnapshotChanged(SessionSnapshot.Empty)
+        emitStatus(
+            token,
+            ConnectionStatus(
+                ConnectionPhase.DISCONNECTED,
+                reason,
+                retryable = retryable,
+            ),
+        )
     }
 
     private fun publishSnapshotWhenConnected(client: LocalTeamspeakClientSocket, token: Long) {
@@ -782,6 +1009,9 @@ class Ts3jSessionClient(
         clientCount = 0,
         hasPassword = booleanValue("channel_flag_password") ?: false,
         isDefault = booleanValue("channel_flag_default") ?: false,
+        isSubscribed = booleanValue("channel_flag_are_subscribed") ?: false,
+        neededTalkPower = intValue("channel_needed_talk_power") ?: 0,
+        topic = get("channel_topic").orEmpty(),
     )
 
     private fun ClientJoinEvent.toParticipant() = Ts3Participant(
@@ -794,6 +1024,14 @@ class Ts3jSessionClient(
         uniqueIdentifier = uniqueClientIdentifier,
         isAway = isClientAway,
         awayMessage = clientAwayMessage.orEmpty(),
+        serverGroupIds = parseGroupIds(clientServerGroups),
+        channelGroupId = clientChannelGroupId,
+        databaseId = clientDatabaseId,
+        talkPower = clientTalkPower,
+        isPrioritySpeaker = isClientPrioritySpeaker,
+        isChannelCommander = isClientChannelCommander,
+        countryCode = clientCountry.orEmpty(),
+        description = clientDescription.orEmpty(),
     )
 
     private fun Ts3Channel.withUpdates(values: Map<String, String>) = copy(
@@ -802,6 +1040,9 @@ class Ts3jSessionClient(
         name = values["channel_name"] ?: name,
         hasPassword = values.booleanValue("channel_flag_password") ?: hasPassword,
         isDefault = values.booleanValue("channel_flag_default") ?: isDefault,
+        isSubscribed = values.booleanValue("channel_flag_are_subscribed") ?: isSubscribed,
+        neededTalkPower = values.intValue("channel_needed_talk_power") ?: neededTalkPower,
+        topic = values["channel_topic"] ?: topic,
     )
 
     private fun Ts3Participant.withUpdates(values: Map<String, String>) = copy(
@@ -814,7 +1055,25 @@ class Ts3jSessionClient(
         isOutputMuted = values.booleanValue("client_output_muted") ?: isOutputMuted,
         isAway = values.booleanValue("client_away") ?: isAway,
         awayMessage = values["client_away_message"] ?: awayMessage,
+        serverGroupIds = values["client_servergroups"]?.let(::parseGroupIds) ?: serverGroupIds,
+        channelGroupId = values.intValue("client_channel_group_id") ?: channelGroupId,
+        databaseId = values.intValue("client_database_id") ?: databaseId,
+        talkPower = values.intValue("client_talk_power") ?: talkPower,
+        isPrioritySpeaker = values.booleanValue("client_is_priority_speaker") ?: isPrioritySpeaker,
+        isChannelCommander = values.booleanValue("client_is_channel_commander") ?: isChannelCommander,
+        countryCode = values["client_country"] ?: countryCode,
+        description = values["client_description"] ?: description,
+        platform = values["client_platform"] ?: platform,
+        version = values["client_version"] ?: version,
+        totalConnections = values.intValue("client_totalconnections") ?: totalConnections,
     )
+
+    private fun parseGroupIds(raw: String?): List<Int> = raw
+        .orEmpty()
+        .split(',')
+        .mapNotNull { it.trim().toIntOrNull() }
+        .filter { it > 0 }
+        .distinct()
 
     private fun Map<String, String>.intValue(key: String): Int? = get(key)?.toIntOrNull()
 
@@ -853,15 +1112,52 @@ class Ts3jSessionClient(
 
     private companion object {
         const val CONNECT_TIMEOUT_MS = 10_000L
+        const val HEARTBEAT_TIMEOUT_MS = 12_000L
         const val REGULAR_CLIENT_TYPE = 0
-        val TERMINAL_DISCONNECT_REASONS = setOf(4, 5)
+        val TERMINAL_DISCONNECT_REASONS = setOf(4, 5, 6)
         val EMPTY_AUDIO_FRAME = ByteArray(0)
         val pingsField = runCatching {
             AbstractTeamspeakClientSocket::class.java.getDeclaredField("pings").apply {
                 isAccessible = true
             }
         }.getOrNull()
+        val lastResponseField = runCatching {
+            AbstractTeamspeakClientSocket::class.java.getDeclaredField("lastResponse").apply {
+                isAccessible = true
+            }
+        }.getOrNull()
     }
+}
+
+internal data class ConnectionHealthResult(
+    val isHealthy: Boolean,
+    val reason: String? = null,
+)
+
+internal fun evaluateConnectionHealth(
+    isConnected: Boolean,
+    lastResponseMs: Long?,
+    nowMs: Long,
+    heartbeatTimeoutMs: Long = 12_000L,
+): ConnectionHealthResult {
+    if (!isConnected) {
+        return ConnectionHealthResult(isHealthy = false, reason = "Connection lost")
+    }
+    if (lastResponseMs != null && lastResponseMs > 0L && (nowMs - lastResponseMs) >= heartbeatTimeoutMs) {
+        return ConnectionHealthResult(isHealthy = false, reason = "Connection timed out")
+    }
+    return ConnectionHealthResult(isHealthy = true)
+}
+
+private fun Throwable.isTransportFailure(): Boolean {
+    var cursor: Throwable? = this
+    val visited = mutableSetOf<Throwable>()
+    while (cursor != null && visited.add(cursor)) {
+        if (cursor is CommandException) return false
+        if (cursor is IOException || cursor is TimeoutException) return true
+        cursor = cursor.cause
+    }
+    return false
 }
 
 private const val MAX_PING_SECONDS = 9.999

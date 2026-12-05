@@ -2,6 +2,17 @@
 
 All notable changes to **StarClient** are documented in this file.
 
+## [1.0.3] - 2026-12-05
+
+### Fixed
+- **Empty `[spacer]` Channels Now Joinable**: Fixed `ChannelSpacerRow` skipping click/double-click handlers when a channel had zero participants (`hasChildren == false`), so empty formatted/spacer voice channels (e.g. on `tssv.ir`) can now be tapped or double-tapped to join.
+- **Silent Disconnect Detection**: Added a `lastResponse` heartbeat timeout & socket-state monitor in `Ts3jSessionClient` + `TeamSpeakService`, surfaced disconnect reasons on `HomeHubScreen`, and prevented zombie "Connected" sessions when UDP traffic stops or `ts3j` disconnects silently without `DisconnectedEvent`.
+- **Live Speaking Indicators**: Wired incoming voice packets (`onVoiceFrame`) and local transmit/VAD state to participant speaking indicators (`activeSpeakerIds`, green avatar ring, highlighted card, and equalizer badge).
+
+### Added
+- **Channel Subscribe / Unsubscribe Controls**: Added a Channel Actions sheet (via channel menu button or long-press) with Join + Subscribe/Unsubscribe, a one-tap **Subscribe All** toolbar button, and channel subscription tracking (`ChannelSubscribedEvent` / `ChannelUnsubscribedEvent`).
+- **Ranks, Groups & Profile Info**: Parsed `ServerGroupListEvent`, `ChannelGroupListEvent`, `ClientJoinEvent`, and `notifyclientinfo` to show server groups (ranks), channel group, talk power, client/DB ID, country, version/platform, connection count, and description in participant rows, user sheets, and a new **My Profile & Ranks** button in the top bar.
+
 ## [1.0.2] - 2026-12-05
 
 ### Fixed

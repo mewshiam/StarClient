@@ -195,6 +195,10 @@ class MainActivity : AppCompatActivity() {
                     },
                     onSuppressionModeChanged = ::onSuppressionModeChanged,
                     onJoinChannel = { channelId, password -> serviceBinder?.joinChannel(channelId, password) },
+                    onSubscribeChannel = { channelId -> serviceBinder?.subscribeChannel(channelId) },
+                    onUnsubscribeChannel = { channelId -> serviceBinder?.unsubscribeChannel(channelId) },
+                    onSubscribeAllChannels = { serviceBinder?.subscribeAllChannels() },
+                    onRequestClientInfo = { clientId -> serviceBinder?.requestClientInfo(clientId) },
                     onSendChatMessage = { target, targetId, msg ->
                         serviceBinder?.sendChatMessage(target, targetId, msg)
                     },

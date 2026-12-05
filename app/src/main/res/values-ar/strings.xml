@@ -263,4 +263,24 @@
     <string name="settings_version">الإصدار %1$s (%2$d)</string>
     <string name="about_credits_title">التراخيص والحقوق مفتوحة المصدر</string>
     <string name="about_credits_body">StarClient هو عميل مجتمعي غير رسمي لـ TeamSpeak 6 مرخص بموجب GNU AGPL-3.0، مبني على astrum-go/astrum-ts6 وmonet4070/ts3-mobile وManevolent/ts3j وOpus وRNNoise وDeepFilterNet وWebRTC.</string>
+
+    <string name="service_channel_subscribe_failed">فشل تحديث اشتراك القناة: %1$s</string>
+    <string name="channels_subscribe_all">الاشتراك بالكل</string>
+    <string name="channel_subscribe">اشتراك</string>
+    <string name="channel_unsubscribe">إلغاء الاشتراك</string>
+    <string name="channel_subscribed_badge">مشترك</string>
+    <string name="channel_not_subscribed_badge">غير مشترك</string>
+    <string name="channel_needed_talk_power">قوة التحدث المطلوبة: %1$d</string>
+    <string name="channel_already_joined">أنت في هذه القناة</string>
+    <string name="profile_title">ملفي والرتب</string>
+    <string name="participant_server_groups">مجموعات الخادم (الرتب)</string>
+    <string name="participant_channel_group">مجموعة القناة</string>
+    <string name="participant_no_groups">لا توجد رتب</string>
+    <string name="participant_talk_power">قوة التحدث</string>
+    <string name="participant_client_db_id">معرف العميل / قاعدة البيانات</string>
+    <string name="participant_country">الدولة</string>
+    <string name="participant_version">العميل</string>
+    <string name="participant_connections">مرات الاتصال</string>
+    <string name="participant_description">الوصف</string>
+    <string name="participant_speaking">يتحدث</string>
 </resources>

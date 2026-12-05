@@ -301,10 +301,11 @@ fun HomeHubScreen(
 
                 Column(modifier = Modifier.fillMaxSize()) {
                     val phase = serviceState.status.phase
-                    if (phase == ConnectionPhase.CONNECTING ||
+                    val showStatusBanner = phase == ConnectionPhase.CONNECTING ||
                         phase == ConnectionPhase.RECONNECTING ||
-                        phase == ConnectionPhase.ERROR
-                    ) {
+                        phase == ConnectionPhase.ERROR ||
+                        (phase == ConnectionPhase.DISCONNECTED && !serviceState.status.detail.isNullOrBlank())
+                    if (showStatusBanner) {
                         ConnectionStatusBanner(
                             state = serviceState,
                             onCancel = onCancelConnection,
@@ -377,7 +378,8 @@ private fun ConnectionStatusBanner(
     onCancel: () -> Unit,
 ) {
     val starColors = LocalStarColors.current
-    val isError = state.status.phase == ConnectionPhase.ERROR
+    val isError = state.status.phase == ConnectionPhase.ERROR ||
+        state.status.phase == ConnectionPhase.DISCONNECTED
     val targetHost = state.serverLabel.orEmpty()
 
     Surface(
@@ -409,6 +411,7 @@ private fun ConnectionStatusBanner(
                     text = when (state.status.phase) {
                         ConnectionPhase.RECONNECTING -> stringResource(R.string.reconnecting_banner_title, targetHost)
                         ConnectionPhase.ERROR -> stringResource(R.string.status_error)
+                        ConnectionPhase.DISCONNECTED -> stringResource(R.string.status_disconnected)
                         else -> stringResource(R.string.connecting_banner_title, targetHost)
                     },
                     style = MaterialTheme.typography.titleSmall,

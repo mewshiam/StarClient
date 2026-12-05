@@ -8,6 +8,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,12 +22,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.outlined.ScreenShare
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ExpandLess
@@ -34,12 +39,18 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.HeadsetOff
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material.icons.outlined.PersonRemove
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -58,6 +69,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -89,19 +101,25 @@ import io.github.mewshiam.starclient.app.ui.theme.LocalStarColors
 import io.github.mewshiam.starclient.protocol.ChannelSpacer
 import io.github.mewshiam.starclient.protocol.ChannelSpacerStyle
 import io.github.mewshiam.starclient.protocol.ChannelTree
+import io.github.mewshiam.starclient.protocol.SessionSnapshot
 import io.github.mewshiam.starclient.protocol.Ts3Channel
+import io.github.mewshiam.starclient.protocol.Ts3Group
 import io.github.mewshiam.starclient.protocol.Ts3Participant
 import io.github.mewshiam.starclient.protocol.parseChannelSpacer
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ChannelsTab(
     state: TeamSpeakServiceState,
     compactMode: Boolean,
     singleTapJoin: Boolean,
     onJoinChannel: (Int, String) -> Unit,
+    onSubscribeChannel: (Int) -> Unit,
+    onUnsubscribeChannel: (Int) -> Unit,
+    onSubscribeAllChannels: () -> Unit,
+    onRequestClientInfo: (Int) -> Unit,
     onParticipantMutedChange: (String, Boolean) -> Unit,
     onParticipantVolumeChange: (String, Int) -> Unit,
     onWatchStream: (Int, String) -> Unit,
@@ -117,6 +135,7 @@ fun ChannelsTab(
     var filterQuery by rememberSaveable { mutableStateOf("") }
     val collapsedChannelIds = remember { mutableStateMapOf<Int, Boolean>() }
     var passwordPromptChannel by remember { mutableStateOf<Ts3Channel?>(null) }
+    var actionChannel by remember { mutableStateOf<Ts3Channel?>(null) }
     var selectedParticipant by remember { mutableStateOf<Ts3Participant?>(null) }
     var pokeTarget by remember { mutableStateOf<Ts3Participant?>(null) }
 
@@ -187,6 +206,18 @@ fun ChannelsTab(
                     }
                 },
             )
+
+            IconButton(
+                onClick = onSubscribeAllChannels,
+                modifier = Modifier.size(36.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Visibility,
+                    contentDescription = stringResource(R.string.channels_subscribe_all),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
 
             state.snapshot.currentChannelId?.let { ownChannelId ->
                 AssistChip(
@@ -273,6 +304,9 @@ fun ChannelsTab(
                         }
 
                         if (spacer != null) {
+                            val isTextSpacer = spacer.style == ChannelSpacerStyle.START ||
+                                spacer.style == ChannelSpacerStyle.CENTER ||
+                                spacer.style == ChannelSpacerStyle.END
                             ChannelSpacerRow(
                                 spacer = spacer,
                                 compactMode = compactMode,
@@ -280,17 +314,25 @@ fun ChannelsTab(
                                 isCollapsed = isCollapsed,
                                 participantCount = filteredParticipants.size,
                                 isCurrent = isCurrent,
+                                isSubscribed = channel.isSubscribed || isCurrent,
                                 modifier = Modifier.padding(start = indentDp),
                                 onToggleCollapse = {
-                                    if (hasChildren && !singleTapJoin) {
-                                        collapsedChannelIds[channel.id] = !isCollapsed
+                                    if (isTextSpacer) {
+                                        if (singleTapJoin) {
+                                            joinAction()
+                                        } else if (hasChildren) {
+                                            collapsedChannelIds[channel.id] = !isCollapsed
+                                        } else {
+                                            joinAction()
+                                        }
                                     } else if (hasChildren) {
-                                        joinAction()
+                                        collapsedChannelIds[channel.id] = !isCollapsed
                                     }
                                 },
                                 onDoubleClick = {
-                                    if (hasChildren) joinAction()
+                                    if (isTextSpacer || hasChildren) joinAction()
                                 },
+                                onLongClick = { actionChannel = channel },
                             )
                             return@item
                         }
@@ -311,6 +353,7 @@ fun ChannelsTab(
                                         }
                                     },
                                     onDoubleClick = { joinAction() },
+                                    onLongClick = { actionChannel = channel },
                                 ),
                             color = if (isCurrent) {
                                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
@@ -357,6 +400,15 @@ fun ChannelsTab(
                                     modifier = Modifier.weight(1f),
                                 )
 
+                                if (!channel.isSubscribed && !isCurrent) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.VisibilityOff,
+                                        contentDescription = stringResource(R.string.channel_not_subscribed_badge),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                }
+
                                 if (channel.hasPassword) {
                                     Icon(
                                         imageVector = Icons.Filled.Lock,
@@ -379,6 +431,18 @@ fun ChannelsTab(
                                         )
                                     }
                                 }
+
+                                IconButton(
+                                    onClick = { actionChannel = channel },
+                                    modifier = Modifier.size(28.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.MoreVert,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -386,9 +450,20 @@ fun ChannelsTab(
                     if (!isCollapsed || query.isNotEmpty()) {
                         items(filteredParticipants, key = { "p_${channel.id}_${it.id}" }) { participant ->
                             val isOwn = participant.id == state.snapshot.ownClientId
+                            val isSpeaking = participant.isTalking ||
+                                (participant.id in state.activeSpeakerIds) ||
+                                (isOwn && state.isSelfSpeaking)
                             val audioSettings = state.participantAudioSettings[participant.audioControlKey()]
                                 ?: ParticipantAudioSettings()
                             val participantStreams = state.snapshot.activeStreams.filter { it.clientId == participant.id }
+                            val rankSummary = remember(
+                                participant.serverGroupIds,
+                                participant.channelGroupId,
+                                state.snapshot.serverGroups,
+                                state.snapshot.channelGroups,
+                            ) {
+                                summarizeParticipantRanks(participant, state.snapshot)
+                            }
                             val indentDp = ((row.depth.coerceAtMost(6) + 1) * 16).dp
 
                             Surface(
@@ -397,7 +472,14 @@ fun ChannelsTab(
                                     .padding(start = indentDp)
                                     .clip(RoundedCornerShape(10.dp))
                                     .clickable { selectedParticipant = participant },
-                                color = starColors.card.copy(alpha = 0.72f),
+                                color = if (isSpeaking) {
+                                    starColors.voiceActiveContainer.copy(alpha = 0.55f)
+                                } else {
+                                    starColors.card.copy(alpha = 0.72f)
+                                },
+                                border = if (isSpeaking) {
+                                    BorderStroke(1.dp, starColors.voiceActive.copy(alpha = 0.65f))
+                                } else null,
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -411,7 +493,7 @@ fun ChannelsTab(
                                 ) {
                                     ParticipantAvatar(
                                         nickname = participant.nickname,
-                                        isTalking = participant.isTalking,
+                                        isTalking = isSpeaking,
                                         isAway = participant.isAway,
                                         isMuted = participant.isInputMuted || audioSettings.muted,
                                         size = if (compactMode) 28.dp else 34.dp,
@@ -425,8 +507,8 @@ fun ChannelsTab(
                                             Text(
                                                 text = participant.nickname,
                                                 style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = if (participant.isTalking || isOwn) FontWeight.SemiBold else FontWeight.Normal,
-                                                color = if (participant.isTalking) starColors.voiceActive else MaterialTheme.colorScheme.onSurface,
+                                                fontWeight = if (isSpeaking || isOwn) FontWeight.SemiBold else FontWeight.Normal,
+                                                color = if (isSpeaking) starColors.voiceActive else MaterialTheme.colorScheme.onSurface,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.weight(1f, fill = false),
@@ -463,7 +545,24 @@ fun ChannelsTab(
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
+                                        } else if (rankSummary.isNotBlank()) {
+                                            Text(
+                                                text = rankSummary,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
                                         }
+                                    }
+
+                                    if (isSpeaking) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.GraphicEq,
+                                            contentDescription = stringResource(R.string.participant_speaking),
+                                            tint = starColors.voiceActive,
+                                            modifier = Modifier.size(16.dp),
+                                        )
                                     }
 
                                     // Stream live badges
@@ -559,8 +658,136 @@ fun ChannelsTab(
         )
     }
 
+    actionChannel?.let { targetChannel ->
+        val channel = state.snapshot.channels.firstOrNull { it.id == targetChannel.id } ?: targetChannel
+        val isCurrent = channel.id == state.snapshot.currentChannelId
+        val spacer = parseChannelSpacer(channel.name)
+        val displayTitle = spacer?.text?.ifBlank { channel.name } ?: channel.name
+        val isSubscribed = channel.isSubscribed || isCurrent
+
+        ModalBottomSheet(
+            onDismissRequest = { actionChannel = null },
+            containerColor = starColors.panel,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Tag,
+                        contentDescription = null,
+                        tint = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = displayTitle,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = if (isCurrent) {
+                                stringResource(R.string.channel_already_joined)
+                            } else if (isSubscribed) {
+                                stringResource(R.string.channel_subscribed_badge)
+                            } else {
+                                stringResource(R.string.channel_not_subscribed_badge)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (channel.hasPassword) {
+                        Icon(
+                            imageVector = Icons.Filled.Lock,
+                            contentDescription = null,
+                            tint = starColors.awayStatus,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+
+                if (channel.topic.isNotBlank()) {
+                    Text(
+                        text = channel.topic,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (channel.neededTalkPower > 0) {
+                    Text(
+                        text = stringResource(R.string.channel_needed_talk_power, channel.neededTalkPower),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = starColors.awayStatus,
+                    )
+                }
+
+                HorizontalDivider(color = starColors.borderSubtle)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Button(
+                        enabled = !isCurrent,
+                        onClick = {
+                            actionChannel = null
+                            if (channel.hasPassword) {
+                                passwordPromptChannel = channel
+                            } else {
+                                onJoinChannel(channel.id, "")
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.channel_join), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            val targetId = channel.id
+                            val currentlySub = channel.isSubscribed
+                            actionChannel = null
+                            if (currentlySub) {
+                                onUnsubscribeChannel(targetId)
+                            } else {
+                                onSubscribeChannel(targetId)
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(
+                            imageVector = if (isSubscribed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(
+                                if (isSubscribed) R.string.channel_unsubscribe else R.string.channel_subscribe,
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+            }
+        }
+    }
+
     selectedParticipant?.let { participant ->
         val currentParticipant = state.snapshot.participants.firstOrNull { it.id == participant.id } ?: participant
+        LaunchedEffect(currentParticipant.id) {
+            onRequestClientInfo(currentParticipant.id)
+        }
         val isOwn = currentParticipant.id == state.snapshot.ownClientId
         val key = currentParticipant.audioControlKey()
         val audioSettings = state.participantAudioSettings[key] ?: ParticipantAudioSettings()
@@ -572,186 +799,35 @@ fun ChannelsTab(
             onDismissRequest = { selectedParticipant = null },
             containerColor = starColors.panel,
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    ParticipantAvatar(
-                        nickname = currentParticipant.nickname,
-                        isTalking = currentParticipant.isTalking,
-                        isAway = currentParticipant.isAway,
-                        isMuted = currentParticipant.isInputMuted || audioSettings.muted,
-                        size = 44.dp,
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = currentParticipant.nickname,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        if (currentParticipant.uniqueIdentifier.isNotBlank()) {
-                            LtrText(
-                                text = currentParticipant.uniqueIdentifier,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                    if (currentParticipant.uniqueIdentifier.isNotBlank()) {
-                        IconButton(onClick = {
-                            clipboard.setText(AnnotatedString(currentParticipant.uniqueIdentifier))
-                            onShowFeedback(copiedMsg)
-                        }) {
-                            Icon(Icons.Filled.ContentCopy, contentDescription = null)
-                        }
-                    }
-                }
-
-                if (!isOwn) {
-                    HorizontalDivider(color = starColors.borderSubtle)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.participant_volume_label),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            LtrText(
-                                text = "${audioSettings.volumePercent}%",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                            TextButton(onClick = { onParticipantVolumeChange(key, 100) }) {
-                                Text(stringResource(R.string.participant_reset_volume))
-                            }
-                        }
-                    }
-                    Slider(
-                        value = audioSettings.volumePercent.toFloat(),
-                        onValueChange = { value ->
-                            val stepped = (value / 5f).roundToInt() * 5
-                            onParticipantVolumeChange(key, stepped)
-                        },
-                        valueRange = 0f..200f,
-                        steps = 39,
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        OutlinedButton(
-                            onClick = { onParticipantMutedChange(key, !audioSettings.muted) },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Icon(
-                                imageVector = if (audioSettings.muted) {
-                                    Icons.AutoMirrored.Outlined.VolumeUp
-                                } else {
-                                    Icons.AutoMirrored.Outlined.VolumeOff
-                                },
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(
-                                    if (audioSettings.muted) R.string.participant_unmute_local else R.string.participant_mute_local,
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                selectedParticipant = null
-                                onOpenDirectMessage(currentParticipant)
-                            },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.participant_send_dm), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                selectedParticipant = null
-                                pokeTarget = currentParticipant
-                            },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Icon(Icons.Filled.NotificationsActive, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.participant_poke), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-
-                        streams.firstOrNull()?.let { stream ->
-                            Button(
-                                onClick = {
-                                    selectedParticipant = null
-                                    onWatchStream(currentParticipant.id, stream.streamId)
-                                },
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Icon(Icons.Filled.Videocam, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    stringResource(R.string.participant_watch_stream, stream.localizedTitle()),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
-
-                    val kickDefault = stringResource(R.string.kick_reason_default)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        TextButton(
-                            onClick = {
-                                selectedParticipant = null
-                                onKickClient(currentParticipant.id, false, kickDefault)
-                            },
-                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Icon(Icons.Outlined.PersonRemove, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(R.string.participant_kick_channel), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        TextButton(
-                            onClick = {
-                                selectedParticipant = null
-                                onKickClient(currentParticipant.id, true, kickDefault)
-                            },
-                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text(stringResource(R.string.participant_kick_server), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-                Spacer(Modifier.height(14.dp))
-            }
+            ParticipantDetailsSheetContent(
+                participant = currentParticipant,
+                state = state,
+                isOwn = isOwn,
+                audioSettings = audioSettings,
+                onCopyUid = {
+                    clipboard.setText(AnnotatedString(currentParticipant.uniqueIdentifier))
+                    onShowFeedback(copiedMsg)
+                },
+                onParticipantVolumeChange = { vol -> onParticipantVolumeChange(key, vol) },
+                onParticipantMutedChange = { muted -> onParticipantMutedChange(key, muted) },
+                onOpenDirectMessage = {
+                    selectedParticipant = null
+                    onOpenDirectMessage(currentParticipant)
+                },
+                onPokeClient = {
+                    selectedParticipant = null
+                    pokeTarget = currentParticipant
+                },
+                onWatchStream = { streamId ->
+                    selectedParticipant = null
+                    onWatchStream(currentParticipant.id, streamId)
+                },
+                onKickClient = { fromServer, reason ->
+                    selectedParticipant = null
+                    onKickClient(currentParticipant.id, fromServer, reason)
+                },
+                streams = streams,
+            )
         }
     }
 
@@ -788,6 +864,420 @@ fun ChannelsTab(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ParticipantDetailsSheetContent(
+    participant: Ts3Participant,
+    state: TeamSpeakServiceState,
+    isOwn: Boolean,
+    audioSettings: ParticipantAudioSettings,
+    onCopyUid: () -> Unit,
+    onParticipantVolumeChange: ((Int) -> Unit)? = null,
+    onParticipantMutedChange: ((Boolean) -> Unit)? = null,
+    onOpenDirectMessage: (() -> Unit)? = null,
+    onPokeClient: (() -> Unit)? = null,
+    onWatchStream: ((String) -> Unit)? = null,
+    onKickClient: ((Boolean, String) -> Unit)? = null,
+    onEditNickname: (() -> Unit)? = null,
+    onOpenAway: (() -> Unit)? = null,
+    streams: List<io.github.mewshiam.starclient.protocol.Ts6StreamInfo> = emptyList(),
+) {
+    val starColors = LocalStarColors.current
+    val isSpeaking = participant.isTalking ||
+        (participant.id in state.activeSpeakerIds) ||
+        (isOwn && state.isSelfSpeaking)
+    val (serverGroups, channelGroup) = remember(
+        participant.serverGroupIds,
+        participant.channelGroupId,
+        state.snapshot.serverGroups,
+        state.snapshot.channelGroups,
+    ) {
+        resolveParticipantGroups(participant, state.snapshot)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            ParticipantAvatar(
+                nickname = participant.nickname,
+                isTalking = isSpeaking,
+                isAway = participant.isAway,
+                isMuted = participant.isInputMuted || audioSettings.muted,
+                size = 46.dp,
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = participant.nickname,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    if (isOwn) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.participant_you),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                }
+                if (participant.uniqueIdentifier.isNotBlank()) {
+                    LtrText(
+                        text = participant.uniqueIdentifier,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (participant.uniqueIdentifier.isNotBlank()) {
+                IconButton(onClick = onCopyUid) {
+                    Icon(Icons.Filled.ContentCopy, contentDescription = null)
+                }
+            }
+        }
+
+        // Ranks (Server Groups & Channel Group)
+        HorizontalDivider(color = starColors.borderSubtle)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = stringResource(R.string.participant_server_groups),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            val displayServerGroups = serverGroups.mapNotNull { it.name.takeIf(String::isNotBlank) }
+                .ifEmpty { participant.serverGroupIds.map { "#$it" } }
+            if (displayServerGroups.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.participant_no_groups),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    displayServerGroups.forEach { groupName ->
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                        ) {
+                            Text(
+                                text = groupName,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (channelGroup != null && channelGroup.name.isNotBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.participant_channel_group),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = starColors.cardElevated,
+                    ) {
+                        Text(
+                            text = channelGroup.name,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        // Client Metadata
+        HorizontalDivider(color = starColors.borderSubtle)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            ParticipantDetailRow(
+                label = stringResource(R.string.participant_talk_power),
+                value = participant.talkPower.toString(),
+            )
+            if (participant.id > 0 || participant.databaseId > 0) {
+                ParticipantDetailRow(
+                    label = stringResource(R.string.participant_client_db_id),
+                    value = "#${participant.id} / #${participant.databaseId}",
+                )
+            }
+            if (participant.countryCode.isNotBlank()) {
+                ParticipantDetailRow(
+                    label = stringResource(R.string.participant_country),
+                    value = participant.countryCode,
+                )
+            }
+            val versionLabel = listOf(participant.version, participant.platform)
+                .filter { it.isNotBlank() }
+                .joinToString(" · ")
+            if (versionLabel.isNotBlank()) {
+                ParticipantDetailRow(
+                    label = stringResource(R.string.participant_version),
+                    value = versionLabel,
+                )
+            }
+            if (participant.totalConnections > 0) {
+                ParticipantDetailRow(
+                    label = stringResource(R.string.participant_connections),
+                    value = participant.totalConnections.toString(),
+                )
+            }
+            if (participant.description.isNotBlank()) {
+                ParticipantDetailRow(
+                    label = stringResource(R.string.participant_description),
+                    value = participant.description,
+                )
+            }
+        }
+
+        if (isOwn && (onEditNickname != null || onOpenAway != null)) {
+            HorizontalDivider(color = starColors.borderSubtle)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                onEditNickname?.let { editNick ->
+                    OutlinedButton(
+                        onClick = editNick,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(Icons.Filled.Badge, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.nickname_edit_title), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                onOpenAway?.let { openAway ->
+                    OutlinedButton(
+                        onClick = openAway,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(Icons.Outlined.PauseCircle, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.away_set_title), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+
+        if (!isOwn && onParticipantVolumeChange != null && onParticipantMutedChange != null) {
+            HorizontalDivider(color = starColors.borderSubtle)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = stringResource(R.string.participant_volume_label),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LtrText(
+                        text = "${audioSettings.volumePercent}%",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    TextButton(onClick = { onParticipantVolumeChange(100) }) {
+                        Text(stringResource(R.string.participant_reset_volume))
+                    }
+                }
+            }
+            Slider(
+                value = audioSettings.volumePercent.toFloat(),
+                onValueChange = { value ->
+                    val stepped = (value / 5f).roundToInt() * 5
+                    onParticipantVolumeChange(stepped)
+                },
+                valueRange = 0f..200f,
+                steps = 39,
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    onClick = { onParticipantMutedChange(!audioSettings.muted) },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(
+                        imageVector = if (audioSettings.muted) {
+                            Icons.AutoMirrored.Outlined.VolumeUp
+                        } else {
+                            Icons.AutoMirrored.Outlined.VolumeOff
+                        },
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(
+                            if (audioSettings.muted) R.string.participant_unmute_local else R.string.participant_mute_local,
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                onOpenDirectMessage?.let { openDm ->
+                    OutlinedButton(
+                        onClick = openDm,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.participant_send_dm), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                onPokeClient?.let { poke ->
+                    OutlinedButton(
+                        onClick = poke,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(Icons.Filled.NotificationsActive, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.participant_poke), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+
+                streams.firstOrNull()?.let { stream ->
+                    onWatchStream?.let { watch ->
+                        Button(
+                            onClick = { watch(stream.streamId) },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Icon(Icons.Filled.Videocam, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                stringResource(R.string.participant_watch_stream, stream.localizedTitle()),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+
+            val kickDefault = stringResource(R.string.kick_reason_default)
+            onKickClient?.let { kick ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TextButton(
+                        onClick = { kick(false, kickDefault) },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(Icons.Outlined.PersonRemove, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(stringResource(R.string.participant_kick_channel), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    TextButton(
+                        onClick = { kick(true, kickDefault) },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.participant_kick_server), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+    }
+}
+
+@Composable
+private fun ParticipantDetailRow(
+    label: String,
+    value: String,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(end = 12.dp),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+private fun resolveParticipantGroups(
+    participant: Ts3Participant,
+    snapshot: SessionSnapshot,
+): Pair<List<Ts3Group>, Ts3Group?> {
+    val serverGroups = participant.serverGroupIds
+        .mapNotNull { id -> snapshot.serverGroups[id] }
+        .sortedWith(compareBy<Ts3Group> { it.sortId }.thenBy { it.id })
+    val channelGroup = snapshot.channelGroups[participant.channelGroupId]
+    return serverGroups to channelGroup
+}
+
+private fun summarizeParticipantRanks(
+    participant: Ts3Participant,
+    snapshot: SessionSnapshot,
+): String {
+    val (serverGroups, channelGroup) = resolveParticipantGroups(participant, snapshot)
+    val named = serverGroups
+        .map { it.name.trim() }
+        .filter { it.isNotEmpty() }
+    val picked = named.take(2)
+    val remainder = named.size - picked.size
+    val sgSummary = when {
+        picked.isEmpty() -> ""
+        remainder > 0 -> "${picked.joinToString(" · ")} +$remainder"
+        else -> picked.joinToString(" · ")
+    }
+    if (sgSummary.isNotEmpty()) return sgSummary
+    return channelGroup?.name?.trim().orEmpty()
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ChannelSpacerRow(
@@ -797,18 +1287,25 @@ private fun ChannelSpacerRow(
     isCollapsed: Boolean,
     participantCount: Int,
     isCurrent: Boolean,
+    isSubscribed: Boolean,
     modifier: Modifier = Modifier,
     onToggleCollapse: () -> Unit,
     onDoubleClick: () -> Unit,
+    onLongClick: () -> Unit,
 ) {
     val starColors = LocalStarColors.current
-    val clickableModifier = if (hasChildren) {
+    val isTextSpacer = spacer.style == ChannelSpacerStyle.START ||
+        spacer.style == ChannelSpacerStyle.CENTER ||
+        spacer.style == ChannelSpacerStyle.END
+    val isInteractive = isTextSpacer || hasChildren || spacer.style != ChannelSpacerStyle.EMPTY
+    val clickableModifier = if (isInteractive) {
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
             .combinedClickable(
                 onClick = onToggleCollapse,
                 onDoubleClick = onDoubleClick,
+                onLongClick = onLongClick,
             )
     } else {
         modifier.fillMaxWidth()
@@ -885,6 +1382,15 @@ private fun ChannelSpacerRow(
                     }
                 }
             }
+        }
+
+        if (!isSubscribed && isTextSpacer && !isCurrent) {
+            Icon(
+                imageVector = Icons.Outlined.VisibilityOff,
+                contentDescription = stringResource(R.string.channel_not_subscribed_badge),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                modifier = Modifier.size(13.dp),
+            )
         }
 
         if (participantCount > 0) {

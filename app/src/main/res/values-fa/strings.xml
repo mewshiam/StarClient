@@ -270,4 +270,24 @@
     <string name="settings_version">نسخه %1$s (%2$d)</string>
     <string name="about_credits_title">اعتبارات و مجوزهای متن‌باز</string>
     <string name="about_credits_body">StarClient یک کلاینت غیررسمی و متن‌باز برای تیم‌اسپیک ۶ با مجوز GNU AGPL-3.0 است که بر پایه پروژه‌های astrum-go/astrum-ts6، monet4070/ts3-mobile، Manevolent/ts3j، Xiph.Org Opus و RNNoise، DeepFilterNet و WebRTC ساخته شده و وابسته به TeamSpeak Systems GmbH نیست.</string>
+
+    <string name="service_channel_subscribe_failed">خطا در اشتراک کانال: %1$s</string>
+    <string name="channels_subscribe_all">اشتراک همه</string>
+    <string name="channel_subscribe">اشتراک (Subscribe)</string>
+    <string name="channel_unsubscribe">لغو اشتراک</string>
+    <string name="channel_subscribed_badge">مشترک‌شده</string>
+    <string name="channel_not_subscribed_badge">بدون اشتراک</string>
+    <string name="channel_needed_talk_power">قدرت صحبت موردنیاز: %1$d</string>
+    <string name="channel_already_joined">شما در این کانال هستید</string>
+    <string name="profile_title">پروفایل و رنک‌های من</string>
+    <string name="participant_server_groups">گروه‌های سرور (رنک‌ها)</string>
+    <string name="participant_channel_group">گروه کانال</string>
+    <string name="participant_no_groups">رنکی ثبت نشده است</string>
+    <string name="participant_talk_power">قدرت صحبت</string>
+    <string name="participant_client_db_id">شناسه کلاینت / دیتابیس</string>
+    <string name="participant_country">کشور</string>
+    <string name="participant_version">نسخه کلاینت</string>
+    <string name="participant_connections">تعداد اتصال</string>
+    <string name="participant_description">توضیحات</string>
+    <string name="participant_speaking">در حال صحبت</string>
 </resources>

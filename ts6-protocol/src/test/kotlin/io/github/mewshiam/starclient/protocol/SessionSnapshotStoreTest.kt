@@ -48,4 +48,30 @@ class SessionSnapshotStoreTest {
         assertEquals(firstChannel.id, snapshot.currentChannelId)
         assertEquals(null, snapshot.copy(ownClientId = 999).currentChannelId)
     }
+
+    @Test
+    fun snapshotTracksChannelSubscriptionsAndGroups() {
+        val store = SessionSnapshotStore()
+        store.putChannel(firstChannel)
+        store.putChannel(secondChannel)
+        store.putServerGroup(Ts3Group(id = 3, name = "Server Admin", sortId = 4))
+        store.putChannelGroup(Ts3Group(id = 6, name = "Channel Admin", sortId = 1))
+        store.putParticipant(participant.copy(databaseId = 42, serverGroupIds = listOf(5), channelGroupId = 8))
+
+        store.setChannelSubscribed(secondChannel.id, true)
+        store.addServerGroupToDatabaseClient(databaseId = 42, groupId = 3)
+        val subscribedSnapshot = store.snapshot()
+        assertEquals(setOf(secondChannel.id), subscribedSnapshot.subscribedChannelIds)
+        assertEquals(true, subscribedSnapshot.channels.first { it.id == secondChannel.id }.isSubscribed)
+        assertEquals("Server Admin", subscribedSnapshot.serverGroups[3]?.name)
+        assertEquals("Channel Admin", subscribedSnapshot.channelGroups[6]?.name)
+        assertEquals(listOf(5, 3), subscribedSnapshot.participants.single().serverGroupIds)
+
+        store.setChannelSubscribed(secondChannel.id, false)
+        store.removeServerGroupFromDatabaseClient(databaseId = 42, groupId = 5)
+        val updated = store.snapshot()
+        assertEquals(emptySet<Int>(), updated.subscribedChannelIds)
+        assertEquals(false, updated.channels.first { it.id == secondChannel.id }.isSubscribed)
+        assertEquals(listOf(3), updated.participants.single().serverGroupIds)
+    }
 }
