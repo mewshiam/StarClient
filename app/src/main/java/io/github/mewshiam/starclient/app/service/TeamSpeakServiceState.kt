@@ -90,6 +90,9 @@ data class TeamSpeakServiceState(
     val totalUnreadChat: Int
         get() = unreadServerChat + unreadChannelChat + unreadPrivatePeers.values.sum()
 
+    val displayServerName: String
+        get() = snapshot.serverName.trim().ifBlank { serverLabel.orEmpty() }
+
     val isSelfSpeaking: Boolean
         get() = when (microphoneMode) {
             MicrophoneMode.OFF -> isSharingSystemAudio

@@ -266,6 +266,7 @@ class MainActivity : AppCompatActivity() {
                     },
                     onPttHapticChanged = viewModel::setPttHapticFeedback,
                     onSingleTapJoinChanged = viewModel::setSingleTapJoinChannel,
+                    onConfirmChannelSwitchChanged = viewModel::setConfirmChannelSwitchWhenOccupied,
                     onConfirmDisconnectChanged = viewModel::setConfirmDisconnect,
                     onKeepScreenOnChanged = viewModel::setKeepScreenOnWhenStreaming,
                     onDefaultStreamPresetChanged = viewModel::setDefaultStreamPreset,
@@ -343,7 +344,12 @@ class MainActivity : AppCompatActivity() {
                 Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                 Uri.parse("package:$packageName"),
             )
-            overlayPermissionLauncher.launch(intent)
+            runCatching { overlayPermissionLauncher.launch(intent) }
+                .onFailure {
+                    runCatching {
+                        overlayPermissionLauncher.launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+                    }
+                }
         }
     }
 

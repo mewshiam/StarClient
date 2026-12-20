@@ -7,10 +7,12 @@ data class ServerConfig(
     val port: Int? = 9987,
     val nickname: String,
     val password: String = "",
+    val displayName: String = "",
 ) {
     fun normalized(): ServerConfig = copy(
         host = host.trim(),
         nickname = nickname.trim(),
+        displayName = displayName.trim(),
     )
 
     fun validationError(): String? = when {
@@ -213,6 +215,7 @@ data class SessionSnapshot(
     val serverGroups: Map<Int, Ts3Group> = emptyMap(),
     val channelGroups: Map<Int, Ts3Group> = emptyMap(),
     val subscribedChannelIds: Set<Int> = emptySet(),
+    val serverName: String = "",
 ) {
     val currentChannelId: Int?
         get() = participants.firstOrNull { it.id == ownClientId }?.channelId

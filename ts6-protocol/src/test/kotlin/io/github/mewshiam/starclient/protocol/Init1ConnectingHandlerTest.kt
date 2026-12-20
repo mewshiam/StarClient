@@ -1,5 +1,7 @@
 package io.github.mewshiam.starclient.protocol
 
+import com.github.manevolent.ts3j.command.SingleCommand
+import com.github.manevolent.ts3j.command.parameter.CommandSingleParameter
 import com.github.manevolent.ts3j.identity.LocalIdentity
 import com.github.manevolent.ts3j.protocol.Packet
 import com.github.manevolent.ts3j.protocol.ProtocolRole
@@ -132,5 +134,24 @@ class Init1ConnectingHandlerTest {
         assertTrue(step4 is PacketBody8Init1.Step4)
         step4 as PacketBody8Init1.Step4
         assertArrayEquals(ByteArray(64).apply { this[63] = 1 }, step4.y)
+    }
+
+    @Test
+    fun socketCapturesVirtualServerNameFromInitServer() {
+        val starSocket = StarTeamspeakClientSocket()
+        var capturedName: String? = null
+        starSocket.onServerNameReceived = { capturedName = it }
+
+        val initServer = SingleCommand(
+            "initserver",
+            ProtocolRole.SERVER,
+            CommandSingleParameter("aclid", "7"),
+            CommandSingleParameter("acn", "Tester"),
+            CommandSingleParameter("virtualserver_id", "1"),
+            CommandSingleParameter("virtualserver_name", "  Sun Voice Server  "),
+        )
+        starSocket.process(starSocket, initServer)
+
+        assertEquals("Sun Voice Server", capturedName)
     }
 }

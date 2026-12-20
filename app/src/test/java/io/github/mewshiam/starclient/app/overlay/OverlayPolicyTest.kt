@@ -1,11 +1,14 @@
 package io.github.mewshiam.starclient.app.overlay
 
+import io.github.mewshiam.starclient.app.service.MicrophoneMode
+import io.github.mewshiam.starclient.audio.opus.AudioRouteKind
 import io.github.mewshiam.starclient.protocol.ConnectionPhase
 import io.github.mewshiam.starclient.protocol.SessionSnapshot
 import io.github.mewshiam.starclient.protocol.Ts3Channel
 import io.github.mewshiam.starclient.protocol.Ts3Participant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -141,5 +144,50 @@ class OverlayPolicyTest {
             isSelfSpeaking = false,
         )
         assertNull(formatOverlaySpeakerSummary(silent))
+    }
+
+    @Test
+    fun renderKeyIgnoresUnrelatedFieldsAndChangesOnVisibleState() {
+        val participants = listOf(
+            OverlayParticipantItem(
+                participant = Ts3Participant(1, 1, "Me", false, false, false),
+                isOwn = true,
+                isSpeaking = false,
+            ),
+        )
+        val base = buildOverlayRenderKey(
+            isExpanded = false,
+            channelTitle = "Lobby",
+            pingMs = 35,
+            participants = participants,
+            microphoneMode = MicrophoneMode.PUSH_TO_TALK,
+            playbackMuted = false,
+            isSelfSpeaking = false,
+            audioRouteId = 0,
+            audioRouteKind = AudioRouteKind.SYSTEM,
+            audioRouteLabel = "System",
+            showPttButton = true,
+            alphaByte = 235,
+        )
+        val identical = buildOverlayRenderKey(
+            isExpanded = false,
+            channelTitle = "Lobby",
+            pingMs = 35,
+            participants = participants,
+            microphoneMode = MicrophoneMode.PUSH_TO_TALK,
+            playbackMuted = false,
+            isSelfSpeaking = false,
+            audioRouteId = 0,
+            audioRouteKind = AudioRouteKind.SYSTEM,
+            audioRouteLabel = "System",
+            showPttButton = true,
+            alphaByte = 235,
+        )
+        assertEquals(base, identical)
+        assertNotEquals(base, base.copy(isExpanded = true))
+        assertNotEquals(base, base.copy(channelTitle = "Game"))
+        assertNotEquals(base, base.copy(isSelfSpeaking = true))
+        assertNotEquals(base, base.copy(microphoneMode = MicrophoneMode.OFF))
+        assertNotEquals(base, base.copy(audioRouteKind = AudioRouteKind.SPEAKER))
     }
 }

@@ -293,4 +293,12 @@
     <string name="settings_overlay_ptt_button">Schwebende PTT-Taste</string>
     <string name="settings_overlay_ptt_button_desc">Zeigt im Push-to-Talk-Modus eine Sprechtaste neben der Blase an</string>
     <string name="settings_overlay_opacity">Overlay-Deckkraft</string>
+    <string name="action_more">Weitere Optionen</string>
+    <string name="settings_confirm_channel_switch">Kanalwechsel im Sprachkanal bestätigen</string>
+    <string name="settings_confirm_channel_switch_desc">Vor dem Wechseln fragen, wenn andere Personen in deinem aktuellen Kanal sind</string>
+    <string name="channel_switch_confirm_title">Kanal wechseln?</string>
+    <string name="channel_switch_confirm_body_one">%1$s ist gerade mit dir im Sprachkanal. Zu %2$s wechseln?</string>
+    <string name="channel_switch_confirm_body_many">%1$d weitere Personen sind gerade mit dir im Sprachkanal. Zu %2$s wechseln?</string>
+    <string name="channel_switch_confirm_body_fallback">Zu %1$s wechseln?</string>
+    <string name="channel_switch_confirm_action">Wechseln</string>
 </resources>

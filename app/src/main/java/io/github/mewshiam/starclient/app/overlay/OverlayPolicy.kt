@@ -1,5 +1,7 @@
 package io.github.mewshiam.starclient.app.overlay
 
+import io.github.mewshiam.starclient.app.service.MicrophoneMode
+import io.github.mewshiam.starclient.audio.opus.AudioRouteKind
 import io.github.mewshiam.starclient.protocol.ConnectionPhase
 import io.github.mewshiam.starclient.protocol.SessionSnapshot
 import io.github.mewshiam.starclient.protocol.Ts3Participant
@@ -10,6 +12,49 @@ data class OverlayParticipantItem(
     val participant: Ts3Participant,
     val isOwn: Boolean,
     val isSpeaking: Boolean,
+)
+
+data class OverlayRenderKey(
+    val isExpanded: Boolean,
+    val channelTitle: String,
+    val pingMs: Int,
+    val participants: List<OverlayParticipantItem>,
+    val microphoneMode: MicrophoneMode,
+    val playbackMuted: Boolean,
+    val isSelfSpeaking: Boolean,
+    val audioRouteId: Int,
+    val audioRouteKind: AudioRouteKind,
+    val audioRouteLabel: String,
+    val showPttButton: Boolean,
+    val alphaByte: Int,
+)
+
+internal fun buildOverlayRenderKey(
+    isExpanded: Boolean,
+    channelTitle: String,
+    pingMs: Int,
+    participants: List<OverlayParticipantItem>,
+    microphoneMode: MicrophoneMode,
+    playbackMuted: Boolean,
+    isSelfSpeaking: Boolean,
+    audioRouteId: Int,
+    audioRouteKind: AudioRouteKind,
+    audioRouteLabel: String,
+    showPttButton: Boolean,
+    alphaByte: Int,
+): OverlayRenderKey = OverlayRenderKey(
+    isExpanded = isExpanded,
+    channelTitle = channelTitle,
+    pingMs = pingMs,
+    participants = participants,
+    microphoneMode = microphoneMode,
+    playbackMuted = playbackMuted,
+    isSelfSpeaking = isSelfSpeaking,
+    audioRouteId = audioRouteId,
+    audioRouteKind = audioRouteKind,
+    audioRouteLabel = audioRouteLabel,
+    showPttButton = showPttButton,
+    alphaByte = alphaByte,
 )
 
 internal fun shouldShowVoiceOverlay(

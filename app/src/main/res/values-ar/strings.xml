@@ -303,4 +303,12 @@
     <string name="settings_overlay_ptt_button">زر PTT عائم</string>
     <string name="settings_overlay_ptt_button_desc">إظهار زر اضغط للتحدث بجانب الفقاعة في وضع PTT</string>
     <string name="settings_overlay_opacity">شفافية النافذة العائمة</string>
+    <string name="action_more">مزيد من الخيارات</string>
+    <string name="settings_confirm_channel_switch">تأكيد تغيير القناة الصوتية</string>
+    <string name="settings_confirm_channel_switch_desc">اطلب التأكيد قبل الانتقال لقناة أخرى عندما يكون هناك أشخاص معك</string>
+    <string name="channel_switch_confirm_title">تغيير القناة؟</string>
+    <string name="channel_switch_confirm_body_one">%1$s موجود معك في القناة الصوتية حاليًا. هل تريد الانتقال إلى %2$s؟</string>
+    <string name="channel_switch_confirm_body_many">يوجد %1$d أشخاص آخرين معك في القناة الصوتية حاليًا. هل تريد الانتقال إلى %2$s؟</string>
+    <string name="channel_switch_confirm_body_fallback">هل تريد الانتقال إلى %1$s؟</string>
+    <string name="channel_switch_confirm_action">انتقال</string>
 </resources>

@@ -8,6 +8,7 @@ internal class SessionSnapshotStore {
     private val serverGroups = linkedMapOf<Int, Ts3Group>()
     private val channelGroups = linkedMapOf<Int, Ts3Group>()
     private val subscribedChannelIds = linkedSetOf<Int>()
+    private var serverName: String = ""
 
     fun clear() = synchronized(lock) {
         channels.clear()
@@ -16,6 +17,11 @@ internal class SessionSnapshotStore {
         serverGroups.clear()
         channelGroups.clear()
         subscribedChannelIds.clear()
+        serverName = ""
+    }
+
+    fun setServerName(name: String) = synchronized(lock) {
+        serverName = name.trim()
     }
 
     fun putChannel(channel: Ts3Channel) = synchronized(lock) {
@@ -134,6 +140,7 @@ internal class SessionSnapshotStore {
             serverGroups = serverGroups.toMap(),
             channelGroups = channelGroups.toMap(),
             subscribedChannelIds = subscribedCopy,
+            serverName = serverName,
         )
     }
 }

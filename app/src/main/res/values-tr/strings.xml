@@ -293,4 +293,12 @@
     <string name="settings_overlay_ptt_button">Kayan PTT Düğmesi</string>
     <string name="settings_overlay_ptt_button_desc">PTT modunda baloncuğun yanında bas-konuş düğmesi gösterir</string>
     <string name="settings_overlay_opacity">Yer Paylaşımı Saydamlığı</string>
+    <string name="action_more">Daha fazla seçenek</string>
+    <string name="settings_confirm_channel_switch">Sesteyken Kanal Değişikliğini Onayla</string>
+    <string name="settings_confirm_channel_switch_desc">Kanalınızda başka kişiler varken kanal değiştirmeden önce sor</string>
+    <string name="channel_switch_confirm_title">Kanal değiştirilsin mi?</string>
+    <string name="channel_switch_confirm_body_one">%1$s şu anda sizinle seste. %2$s kanalına geçilsin mi?</string>
+    <string name="channel_switch_confirm_body_many">Şu anda sizinle seste %1$d kişi daha var. %2$s kanalına geçilsin mi?</string>
+    <string name="channel_switch_confirm_body_fallback">%1$s kanalına geçilsin mi?</string>
+    <string name="channel_switch_confirm_action">Geç</string>
 </resources>

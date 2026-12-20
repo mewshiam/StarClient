@@ -1,5 +1,6 @@
 package io.github.mewshiam.starclient.app.service
 
+import io.github.mewshiam.starclient.protocol.SessionSnapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -45,5 +46,24 @@ class TeamSpeakServiceStateTest {
         assertTrue(TeamSpeakServiceState(microphoneMode = MicrophoneMode.PUSH_TO_TALK, isTransmitting = true).isSelfSpeaking)
         assertTrue(TeamSpeakServiceState(microphoneMode = MicrophoneMode.VOICE_ACTIVITY, isVadGateOpen = true).isSelfSpeaking)
         assertFalse(TeamSpeakServiceState(microphoneMode = MicrophoneMode.VOICE_ACTIVITY, isVadGateOpen = false, isTransmitting = true).isSelfSpeaking)
+    }
+
+    @Test
+    fun displayServerNamePrefersRealServerNameThenFallbackLabel() {
+        assertEquals(
+            "Sun Voice Server",
+            TeamSpeakServiceState(
+                serverLabel = "tssv.ir",
+                snapshot = SessionSnapshot(serverName = "Sun Voice Server"),
+            ).displayServerName,
+        )
+        assertEquals(
+            "tssv.ir",
+            TeamSpeakServiceState(
+                serverLabel = "tssv.ir",
+                snapshot = SessionSnapshot(serverName = "   "),
+            ).displayServerName,
+        )
+        assertEquals("", TeamSpeakServiceState().displayServerName)
     }
 }

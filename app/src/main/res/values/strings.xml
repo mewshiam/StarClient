@@ -311,4 +311,12 @@
     <string name="settings_overlay_ptt_button">Floating PTT Button</string>
     <string name="settings_overlay_ptt_button_desc">Show a hold-to-talk button next to the bubble in Push-to-Talk mode</string>
     <string name="settings_overlay_opacity">Overlay Opacity</string>
+    <string name="action_more">More options</string>
+    <string name="settings_confirm_channel_switch">Confirm Channel Switch in Voice</string>
+    <string name="settings_confirm_channel_switch_desc">Ask before switching channels when other people are in your current channel</string>
+    <string name="channel_switch_confirm_title">Switch channel?</string>
+    <string name="channel_switch_confirm_body_one">%1$s is currently in voice with you. Switch to %2$s?</string>
+    <string name="channel_switch_confirm_body_many">%1$d other people are currently in voice with you. Switch to %2$s?</string>
+    <string name="channel_switch_confirm_body_fallback">Switch to %1$s?</string>
+    <string name="channel_switch_confirm_action">Switch</string>
 </resources>

@@ -22,6 +22,7 @@ import com.github.manevolent.ts3j.event.ClientMovedEvent
 import com.github.manevolent.ts3j.event.ClientPokeEvent
 import com.github.manevolent.ts3j.event.ClientUpdatedEvent
 import com.github.manevolent.ts3j.event.DisconnectedEvent
+import com.github.manevolent.ts3j.event.ServerEditedEvent
 import com.github.manevolent.ts3j.event.ServerGroupClientAddedEvent
 import com.github.manevolent.ts3j.event.ServerGroupClientDeletedEvent
 import com.github.manevolent.ts3j.event.ServerGroupListEvent
@@ -91,6 +92,10 @@ class Ts3jSessionClient(
 
         val identity = Ts3IdentityCodec.decode(identityMaterial)
         val client = StarTeamspeakClientSocket()
+        client.onServerNameReceived = { name ->
+            snapshotStore.setServerName(name)
+            publishSnapshotWhenConnected(client, token)
+        }
         val asynchronousFailure = AtomicReference<Throwable?>(null)
         socket = client
 
@@ -669,6 +674,14 @@ class Ts3jSessionClient(
                 reason = detail,
                 retryable = event.reasonId !in TERMINAL_DISCONNECT_REASONS,
             )
+        }
+
+        override fun onServerEdit(event: ServerEditedEvent) {
+            val updatedName = event.map?.get("virtualserver_name")?.trim()
+            if (!updatedName.isNullOrEmpty()) {
+                snapshotStore.setServerName(updatedName)
+                publishSnapshotWhenConnected(client, token)
+            }
         }
 
         override fun onServerGroupList(event: ServerGroupListEvent) {

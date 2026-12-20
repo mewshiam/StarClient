@@ -9,6 +9,7 @@ import com.github.manevolent.ts3j.protocol.packet.PacketBody2Command
 import com.github.manevolent.ts3j.protocol.packet.PacketBody8Init1
 import com.github.manevolent.ts3j.protocol.packet.handler.PacketHandler
 import com.github.manevolent.ts3j.protocol.packet.handler.client.LocalClientHandlerConnecting
+import com.github.manevolent.ts3j.protocol.socket.client.AbstractTeamspeakClientSocket
 import com.github.manevolent.ts3j.protocol.socket.client.LocalTeamspeakClientSocket
 import com.github.manevolent.ts3j.util.Ts3Crypt
 import com.github.manevolent.ts3j.util.Ts3Debugging
@@ -24,6 +25,19 @@ import java.util.Random
  * RSA puzzle solution fits in fewer than 64 bytes.
  */
 internal class StarTeamspeakClientSocket : LocalTeamspeakClientSocket() {
+    @Volatile
+    var onServerNameReceived: ((String) -> Unit)? = null
+
+    override fun process(client: AbstractTeamspeakClientSocket, singleCommand: SingleCommand) {
+        if (singleCommand.name.equals("initserver", ignoreCase = true)) {
+            val name = singleCommand.get("virtualserver_name")?.value?.trim()
+            if (!name.isNullOrEmpty()) {
+                onServerNameReceived?.invoke(name)
+            }
+        }
+        super.process(client, singleCommand)
+    }
+
     override fun getHandlerClass(state: ClientConnectionState): Class<out PacketHandler> =
         if (state == ClientConnectionState.CONNECTING) {
             StarClientHandlerConnecting::class.java

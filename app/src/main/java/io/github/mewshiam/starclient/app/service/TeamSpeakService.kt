@@ -253,11 +253,15 @@ class TeamSpeakService : Service() {
                 override fun onDisconnect() = requestDisconnect()
 
                 override fun onOpenApp() {
-                    startActivity(
-                        Intent(this@TeamSpeakService, MainActivity::class.java).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                        },
-                    )
+                    runCatching {
+                        startActivity(
+                            Intent(this@TeamSpeakService, MainActivity::class.java).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                            },
+                        )
+                    }.onFailure { error ->
+                        Log.w(TAG, "Failed to open app from overlay", error)
+                    }
                 }
 
                 override fun onDismissOverlay() {
@@ -305,7 +309,7 @@ class TeamSpeakService : Service() {
                 val config = intent.toServerConfig() ?: return START_NOT_STICKY
                 startForegroundWithTypes(
                     buildNotification(
-                        host = config.host,
+                        host = config.displayName.trim().ifBlank { config.host },
                         status = ConnectionStatus(ConnectionPhase.CONNECTING),
                     ),
                     includeMicrophone = false,
@@ -373,7 +377,9 @@ class TeamSpeakService : Service() {
         mutableState.update { current ->
             TeamSpeakServiceState(
                 status = ConnectionStatus(ConnectionPhase.CONNECTING),
-                serverLabel = if (config.port == null || config.port == 9987) config.host else "${config.host}:${config.port}",
+                serverLabel = config.displayName.trim().ifBlank {
+                    if (config.port == null || config.port == 9987) config.host else "${config.host}:${config.port}"
+                },
                 microphoneMode = selectedMicrophoneMode,
                 suppressionMode = suppressionModePreferenceState.current(),
                 playbackMuted = selectedPlaybackMuted,
@@ -1227,7 +1233,7 @@ class TeamSpeakService : Service() {
     ) {
         val current = mutableState.value
         if (current.status.phase !in foregroundPhases) return
-        val host = current.serverLabel ?: return
+        val host = current.displayServerName.ifBlank { return }
         startForegroundWithTypes(
             notification = buildNotification(
                 host = host,
@@ -1258,14 +1264,28 @@ class TeamSpeakService : Service() {
         if (includeMediaProjection) {
             types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
         }
-        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, types)
+        try {
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, types)
+        } catch (error: SecurityException) {
+            if (includeMicrophone) {
+                Log.w(TAG, "Microphone foreground type denied; falling back without microphone type", error)
+                val fallbackTypes = types and ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE.inv()
+                runCatching {
+                    ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, fallbackTypes)
+                }.onFailure { fallbackError ->
+                    Log.w(TAG, "Fallback startForeground failed", fallbackError)
+                }
+            } else {
+                Log.w(TAG, "startForeground failed with SecurityException", error)
+            }
+        }
     }
 
     private fun updateNotification() {
         val current = mutableState.value
         if (current.status.phase !in foregroundPhases) return
         val manager = getSystemService(NotificationManager::class.java)
-        val host = current.serverLabel ?: return
+        val host = current.displayServerName.ifBlank { return }
         manager.notify(
             NOTIFICATION_ID,
             buildNotification(
@@ -1407,6 +1427,7 @@ class TeamSpeakService : Service() {
             port = port,
             nickname = nickname,
             password = getStringExtra(EXTRA_PASSWORD).orEmpty(),
+            displayName = getStringExtra(EXTRA_DISPLAY_NAME).orEmpty(),
         )
     }
 
@@ -2204,6 +2225,7 @@ class TeamSpeakService : Service() {
         private const val EXTRA_PORT = "port"
         private const val EXTRA_NICKNAME = "nickname"
         private const val EXTRA_PASSWORD = "password"
+        private const val EXTRA_DISPLAY_NAME = "display_name"
         private const val NOTIFICATION_CHANNEL_ID = "starclient_connection"
         private const val NOTIFICATION_ID = 4103
         private const val STABLE_CONNECTION_MS = 30_000L
@@ -2230,6 +2252,7 @@ class TeamSpeakService : Service() {
                 .putExtra(EXTRA_PORT, config.port ?: -1)
                 .putExtra(EXTRA_NICKNAME, config.nickname)
                 .putExtra(EXTRA_PASSWORD, config.password)
+                .putExtra(EXTRA_DISPLAY_NAME, config.displayName)
             ContextCompat.startForegroundService(context, intent)
         }
 

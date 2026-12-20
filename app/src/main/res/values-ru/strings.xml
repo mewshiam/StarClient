@@ -295,4 +295,12 @@
     <string name="settings_overlay_ptt_button">Плавающая кнопка PTT</string>
     <string name="settings_overlay_ptt_button_desc">Показывать кнопку удержания разговора рядом с пузырём в режиме PTT</string>
     <string name="settings_overlay_opacity">Прозрачность оверлея</string>
+    <string name="action_more">Ещё</string>
+    <string name="settings_confirm_channel_switch">Подтверждать смену канала в голосе</string>
+    <string name="settings_confirm_channel_switch_desc">Спрашивать перед переходом в другой канал, если с вами есть другие участники</string>
+    <string name="channel_switch_confirm_title">Сменить канал?</string>
+    <string name="channel_switch_confirm_body_one">%1$s сейчас с вами в канале. Перейти в %2$s?</string>
+    <string name="channel_switch_confirm_body_many">С вами в канале сейчас ещё %1$d участников. Перейти в %2$s?</string>
+    <string name="channel_switch_confirm_body_fallback">Перейти в %1$s?</string>
+    <string name="channel_switch_confirm_action">Перейти</string>
 </resources>

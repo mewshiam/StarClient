@@ -119,6 +119,7 @@ fun ChannelsTab(
     state: TeamSpeakServiceState,
     compactMode: Boolean,
     singleTapJoin: Boolean,
+    confirmChannelSwitchWhenOccupied: Boolean = true,
     onJoinChannel: (Int, String) -> Unit,
     onSubscribeChannel: (Int) -> Unit,
     onUnsubscribeChannel: (Int) -> Unit,
@@ -143,9 +144,29 @@ fun ChannelsTab(
     var filterQuery by rememberSaveable { mutableStateOf("") }
     val collapsedChannelIds = remember { mutableStateMapOf<Int, Boolean>() }
     var passwordPromptChannel by remember { mutableStateOf<Ts3Channel?>(null) }
+    var pendingSwitchChannel by remember { mutableStateOf<Ts3Channel?>(null) }
     var actionChannel by remember { mutableStateOf<Ts3Channel?>(null) }
     var selectedParticipant by remember { mutableStateOf<Ts3Participant?>(null) }
     var pokeTarget by remember { mutableStateOf<Ts3Participant?>(null) }
+
+    val executeJoin: (Ts3Channel) -> Unit = { channel ->
+        if (channel.id != state.snapshot.currentChannelId) {
+            if (channel.hasPassword) {
+                passwordPromptChannel = channel
+            } else {
+                onJoinChannel(channel.id, "")
+            }
+        }
+    }
+    val requestJoin: (Ts3Channel) -> Unit = { channel ->
+        if (channel.id != state.snapshot.currentChannelId) {
+            if (shouldConfirmChannelSwitch(confirmChannelSwitchWhenOccupied, state.snapshot, channel.id)) {
+                pendingSwitchChannel = channel
+            } else {
+                executeJoin(channel)
+            }
+        }
+    }
 
     val channelRows = remember(state.snapshot.channels) {
         ChannelTree.flatten(state.snapshot.channels)
@@ -303,13 +324,7 @@ fun ChannelsTab(
                     item(key = "ch_${channel.id}") {
                         val indentDp = (row.depth.coerceAtMost(6) * 16).dp
                         val hasChildren = channelRows.any { it.channel.parentId == channel.id } || filteredParticipants.isNotEmpty()
-                        val joinAction = {
-                            if (channel.hasPassword && !isCurrent) {
-                                passwordPromptChannel = channel
-                            } else {
-                                onJoinChannel(channel.id, "")
-                            }
-                        }
+                        val joinAction = { requestJoin(channel) }
 
                         if (spacer != null) {
                             val isTextSpacer = spacer.style == ChannelSpacerStyle.START ||
@@ -633,6 +648,56 @@ fun ChannelsTab(
         }
     }
 
+    pendingSwitchChannel?.let { channel ->
+        val others = otherParticipantsInCurrentChannel(state.snapshot)
+        val targetName = parseChannelSpacer(channel.name)?.text?.ifBlank { channel.name } ?: channel.name
+        AlertDialog(
+            onDismissRequest = { pendingSwitchChannel = null },
+            containerColor = starColors.panel,
+            title = {
+                Text(
+                    text = stringResource(R.string.channel_switch_confirm_title),
+                    fontWeight = FontWeight.Bold,
+                )
+            },
+            text = {
+                Text(
+                    text = when (others.size) {
+                        1 -> stringResource(
+                            R.string.channel_switch_confirm_body_one,
+                            others.first().nickname,
+                            targetName,
+                        )
+                        in 2..Int.MAX_VALUE -> stringResource(
+                            R.string.channel_switch_confirm_body_many,
+                            others.size,
+                            targetName,
+                        )
+                        else -> stringResource(
+                            R.string.channel_switch_confirm_body_fallback,
+                            targetName,
+                        )
+                    },
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        pendingSwitchChannel = null
+                        executeJoin(channel)
+                    },
+                ) {
+                    Text(stringResource(R.string.channel_switch_confirm_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingSwitchChannel = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
     passwordPromptChannel?.let { channel ->
         var password by remember { mutableStateOf("") }
         AlertDialog(
@@ -747,11 +812,7 @@ fun ChannelsTab(
                         enabled = !isCurrent,
                         onClick = {
                             actionChannel = null
-                            if (channel.hasPassword) {
-                                passwordPromptChannel = channel
-                            } else {
-                                onJoinChannel(channel.id, "")
-                            }
+                            requestJoin(channel)
                         },
                         modifier = Modifier.weight(1f),
                     ) {

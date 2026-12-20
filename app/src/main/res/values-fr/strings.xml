@@ -293,4 +293,12 @@
     <string name="settings_overlay_ptt_button">Bouton PTT flottant</string>
     <string name="settings_overlay_ptt_button_desc">Affiche un bouton Appuyer pour parler à côté de la bulle en mode PTT</string>
     <string name="settings_overlay_opacity">Opacité de l’overlay</string>
+    <string name="action_more">Plus d’options</string>
+    <string name="settings_confirm_channel_switch">Confirmer le changement de canal vocal</string>
+    <string name="settings_confirm_channel_switch_desc">Demander confirmation avant de changer de canal quand d’autres personnes sont présentes</string>
+    <string name="channel_switch_confirm_title">Changer de canal ?</string>
+    <string name="channel_switch_confirm_body_one">%1$s est actuellement en vocal avec vous. Aller dans %2$s ?</string>
+    <string name="channel_switch_confirm_body_many">%1$d autres personnes sont actuellement en vocal avec vous. Aller dans %2$s ?</string>
+    <string name="channel_switch_confirm_body_fallback">Aller dans %1$s ?</string>
+    <string name="channel_switch_confirm_action">Changer</string>
 </resources>

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Videocam
@@ -31,7 +32,10 @@ import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -69,7 +73,6 @@ import io.github.mewshiam.starclient.app.service.StreamViewer
 import io.github.mewshiam.starclient.app.service.TeamSpeakServiceState
 import io.github.mewshiam.starclient.app.service.audioControlKey
 import io.github.mewshiam.starclient.app.ui.components.ConnectionPhasePill
-import io.github.mewshiam.starclient.app.ui.components.LtrText
 import io.github.mewshiam.starclient.app.ui.settings.SettingsScreen
 import io.github.mewshiam.starclient.app.ui.theme.AccentPreset
 import io.github.mewshiam.starclient.app.ui.theme.AppThemeMode
@@ -131,6 +134,7 @@ fun ConnectedWorkspaceScreen(
     onDefaultMicModeChanged: (MicrophoneMode) -> Unit,
     onPttHapticChanged: (Boolean) -> Unit,
     onSingleTapJoinChanged: (Boolean) -> Unit,
+    onConfirmChannelSwitchChanged: (Boolean) -> Unit,
     onConfirmDisconnectChanged: (Boolean) -> Unit,
     onKeepScreenOnChanged: (Boolean) -> Unit,
     onDefaultStreamPresetChanged: (StreamPreset) -> Unit,
@@ -158,8 +162,10 @@ fun ConnectedWorkspaceScreen(
     var showNicknameDialog by remember { mutableStateOf(false) }
     var showProfileSheet by remember { mutableStateOf(false) }
     var showSettingsSheet by remember { mutableStateOf(false) }
+    var showTopBarMenu by remember { mutableStateOf(false) }
 
     val ownParticipant = state.snapshot.participants.firstOrNull { it.id == state.snapshot.ownClientId }
+    val displayServerName = state.displayServerName.ifBlank { stringResource(R.string.app_name) }
 
     Scaffold(
         containerColor = starColors.canvas,
@@ -178,8 +184,8 @@ fun ConnectedWorkspaceScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            LtrText(
-                                text = state.serverLabel ?: stringResource(R.string.app_name),
+                            Text(
+                                text = displayServerName,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -197,56 +203,123 @@ fun ConnectedWorkspaceScreen(
                                     text = stringResource(R.string.online_count, state.snapshot.participants.size),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
-                            }
-                        }
-
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (userPreferences.voiceOverlayEnabled) {
-                                IconButton(onClick = onToggleOverlayVisibility) {
+                                if (state.isAway) {
                                     Icon(
-                                        imageVector = Icons.Outlined.FitScreen,
-                                        contentDescription = stringResource(R.string.overlay_toggle_action),
-                                        tint = if (state.overlayVisible) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        },
+                                        imageVector = Icons.Outlined.PauseCircle,
+                                        contentDescription = stringResource(R.string.away_set_title),
+                                        tint = starColors.awayStatus,
+                                        modifier = Modifier.size(14.dp),
                                     )
                                 }
                             }
-                            IconButton(
-                                onClick = {
-                                    ownParticipant?.id?.let(onRequestClientInfo)
-                                    showProfileSheet = true
-                                },
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Info,
-                                    contentDescription = stringResource(R.string.profile_title),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            IconButton(onClick = { showAwayDialog = true }) {
-                                Icon(
-                                    imageVector = Icons.Outlined.PauseCircle,
-                                    contentDescription = stringResource(R.string.away_set_title),
-                                    tint = if (state.isAway) starColors.awayStatus else MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            IconButton(onClick = { showNicknameDialog = true }) {
-                                Icon(
-                                    imageVector = Icons.Filled.Badge,
-                                    contentDescription = stringResource(R.string.nickname_edit_title),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            IconButton(onClick = { showSettingsSheet = true }) {
-                                Icon(
-                                    imageVector = Icons.Filled.Settings,
-                                    contentDescription = stringResource(R.string.nav_settings),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Box {
+                                IconButton(
+                                    onClick = { showTopBarMenu = true },
+                                    modifier = Modifier.size(40.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.MoreVert,
+                                        contentDescription = stringResource(R.string.action_more),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = showTopBarMenu,
+                                    onDismissRequest = { showTopBarMenu = false },
+                                    containerColor = starColors.panel,
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.profile_title)) },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Info,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        },
+                                        onClick = {
+                                            showTopBarMenu = false
+                                            ownParticipant?.id?.let(onRequestClientInfo)
+                                            showProfileSheet = true
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.away_set_title)) },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Outlined.PauseCircle,
+                                                contentDescription = null,
+                                                tint = if (state.isAway) {
+                                                    starColors.awayStatus
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                },
+                                            )
+                                        },
+                                        onClick = {
+                                            showTopBarMenu = false
+                                            showAwayDialog = true
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.nickname_edit_title)) },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Filled.Badge,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        },
+                                        onClick = {
+                                            showTopBarMenu = false
+                                            showNicknameDialog = true
+                                        },
+                                    )
+                                    if (userPreferences.voiceOverlayEnabled) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.overlay_toggle_action)) },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.FitScreen,
+                                                    contentDescription = null,
+                                                    tint = if (state.overlayVisible) {
+                                                        MaterialTheme.colorScheme.primary
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                                    },
+                                                )
+                                            },
+                                            onClick = {
+                                                showTopBarMenu = false
+                                                onToggleOverlayVisibility()
+                                            },
+                                        )
+                                    }
+                                    HorizontalDivider(color = starColors.borderSubtle)
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.nav_settings)) },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Filled.Settings,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        },
+                                        onClick = {
+                                            showTopBarMenu = false
+                                            showSettingsSheet = true
+                                        },
+                                    )
+                                }
                             }
                             IconButton(
                                 onClick = {
@@ -256,6 +329,7 @@ fun ConnectedWorkspaceScreen(
                                         onDisconnect()
                                     }
                                 },
+                                modifier = Modifier.size(40.dp),
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ExitToApp,
@@ -346,6 +420,7 @@ fun ConnectedWorkspaceScreen(
                     state = state,
                     compactMode = userPreferences.compactChannelList,
                     singleTapJoin = userPreferences.singleTapJoinChannel,
+                    confirmChannelSwitchWhenOccupied = userPreferences.confirmChannelSwitchWhenOccupied,
                     onJoinChannel = onJoinChannel,
                     onSubscribeChannel = onSubscribeChannel,
                     onUnsubscribeChannel = onUnsubscribeChannel,
@@ -438,7 +513,7 @@ fun ConnectedWorkspaceScreen(
             containerColor = starColors.panel,
             title = { Text(stringResource(R.string.disconnect_confirm_title), fontWeight = FontWeight.Bold) },
             text = {
-                Text(stringResource(R.string.disconnect_confirm_body, state.serverLabel.orEmpty()))
+                Text(stringResource(R.string.disconnect_confirm_body, state.displayServerName.ifBlank { state.serverLabel.orEmpty() }))
             },
             confirmButton = {
                 Button(
@@ -580,6 +655,7 @@ fun ConnectedWorkspaceScreen(
                 onSuppressionModeChanged = onSuppressionModeChanged,
                 onPttHapticChanged = onPttHapticChanged,
                 onSingleTapJoinChanged = onSingleTapJoinChanged,
+                onConfirmChannelSwitchChanged = onConfirmChannelSwitchChanged,
                 onConfirmDisconnectChanged = onConfirmDisconnectChanged,
                 onKeepScreenOnChanged = onKeepScreenOnChanged,
                 onDefaultStreamPresetChanged = onDefaultStreamPresetChanged,

@@ -293,4 +293,12 @@
     <string name="settings_overlay_ptt_button">Botón PTT flotante</string>
     <string name="settings_overlay_ptt_button_desc">Muestra un botón de pulsar para hablar junto a la burbuja en modo PTT</string>
     <string name="settings_overlay_opacity">Opacidad del overlay</string>
+    <string name="action_more">Más opciones</string>
+    <string name="settings_confirm_channel_switch">Confirmar cambio de canal en voz</string>
+    <string name="settings_confirm_channel_switch_desc">Preguntar antes de cambiar de canal cuando haya otras personas contigo</string>
+    <string name="channel_switch_confirm_title">¿Cambiar de canal?</string>
+    <string name="channel_switch_confirm_body_one">%1$s está en voz contigo ahora mismo. ¿Cambiar a %2$s?</string>
+    <string name="channel_switch_confirm_body_many">Hay %1$d personas más en voz contigo ahora mismo. ¿Cambiar a %2$s?</string>
+    <string name="channel_switch_confirm_body_fallback">¿Cambiar a %1$s?</string>
+    <string name="channel_switch_confirm_action">Cambiar</string>
 </resources>

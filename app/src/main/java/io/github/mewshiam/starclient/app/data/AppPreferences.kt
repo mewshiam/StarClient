@@ -28,6 +28,7 @@ data class UserPreferences(
     val vadThreshold: Float = DEFAULT_VAD_THRESHOLD,
     val pttHapticFeedback: Boolean = true,
     val singleTapJoinChannel: Boolean = false,
+    val confirmChannelSwitchWhenOccupied: Boolean = true,
     val confirmDisconnect: Boolean = true,
     val keepScreenOnWhenStreaming: Boolean = true,
     val defaultStreamPreset: StreamPreset = StreamPreset.BALANCED_720P_30,
@@ -69,6 +70,7 @@ class AppPreferences(private val context: Context) {
                     .coerceIn(0.05f, 0.90f),
                 pttHapticFeedback = prefs[KEY_PTT_HAPTICS] ?: true,
                 singleTapJoinChannel = prefs[KEY_SINGLE_TAP_JOIN] ?: false,
+                confirmChannelSwitchWhenOccupied = prefs[KEY_CONFIRM_CHANNEL_SWITCH] ?: true,
                 confirmDisconnect = prefs[KEY_CONFIRM_DISCONNECT] ?: true,
                 keepScreenOnWhenStreaming = prefs[KEY_KEEP_SCREEN_ON] ?: true,
                 defaultStreamPreset = prefs[KEY_DEFAULT_STREAM_PRESET]?.let {
@@ -96,6 +98,9 @@ class AppPreferences(private val context: Context) {
     }
     suspend fun setPttHapticFeedback(enabled: Boolean) = edit { it[KEY_PTT_HAPTICS] = enabled }
     suspend fun setSingleTapJoinChannel(enabled: Boolean) = edit { it[KEY_SINGLE_TAP_JOIN] = enabled }
+    suspend fun setConfirmChannelSwitchWhenOccupied(enabled: Boolean) = edit {
+        it[KEY_CONFIRM_CHANNEL_SWITCH] = enabled
+    }
     suspend fun setConfirmDisconnect(enabled: Boolean) = edit { it[KEY_CONFIRM_DISCONNECT] = enabled }
     suspend fun setKeepScreenOnWhenStreaming(enabled: Boolean) = edit { it[KEY_KEEP_SCREEN_ON] = enabled }
     suspend fun setDefaultStreamPreset(preset: StreamPreset) = edit { it[KEY_DEFAULT_STREAM_PRESET] = preset.name }
@@ -123,6 +128,7 @@ class AppPreferences(private val context: Context) {
         val KEY_VAD_THRESHOLD = floatPreferencesKey("vad_threshold")
         val KEY_PTT_HAPTICS = booleanPreferencesKey("ptt_haptics")
         val KEY_SINGLE_TAP_JOIN = booleanPreferencesKey("single_tap_join")
+        val KEY_CONFIRM_CHANNEL_SWITCH = booleanPreferencesKey("confirm_channel_switch")
         val KEY_CONFIRM_DISCONNECT = booleanPreferencesKey("confirm_disconnect")
         val KEY_KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
         val KEY_DEFAULT_STREAM_PRESET = stringPreferencesKey("default_stream_preset")

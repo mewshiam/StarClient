@@ -76,4 +76,19 @@ class SessionSnapshotStoreTest {
         assertEquals(listOf(3), updated.participants.single().serverGroupIds)
         assertEquals(6, updated.participants.single().channelGroupId)
     }
+
+    @Test
+    fun snapshotTracksServerNameAndResetsOnClear() {
+        val store = SessionSnapshotStore()
+        assertEquals("", store.snapshot().serverName)
+
+        store.setServerName("  Star TeamSpeak  ")
+        assertEquals("Star TeamSpeak", store.snapshot().serverName)
+
+        store.setServerName("Updated Guild")
+        assertEquals("Updated Guild", store.snapshot().serverName)
+
+        store.clear()
+        assertEquals("", store.snapshot().serverName)
+    }
 }

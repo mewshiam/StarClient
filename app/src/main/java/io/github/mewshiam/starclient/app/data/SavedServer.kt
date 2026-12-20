@@ -31,6 +31,7 @@ data class SavedServer(
             port = port,
             nickname = nickname.trim().ifBlank { UserPreferences.DEFAULT_NICKNAME },
             password = password,
+            displayName = name.trim(),
         ).normalized()
     }
 

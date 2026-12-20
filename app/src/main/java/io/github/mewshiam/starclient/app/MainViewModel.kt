@@ -51,6 +51,7 @@ data class ConnectionFormState(
             port = resolvedPort,
             nickname = nickname,
             password = password,
+            displayName = serverName.trim(),
         ).normalized()
         return config.takeIf { it.validationError() == null }
     }
@@ -248,6 +249,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setVadThreshold(threshold: Float) = viewModelScope.launch { appPreferences.setVadThreshold(threshold) }
     fun setPttHapticFeedback(enabled: Boolean) = viewModelScope.launch { appPreferences.setPttHapticFeedback(enabled) }
     fun setSingleTapJoinChannel(enabled: Boolean) = viewModelScope.launch { appPreferences.setSingleTapJoinChannel(enabled) }
+    fun setConfirmChannelSwitchWhenOccupied(enabled: Boolean) = viewModelScope.launch {
+        appPreferences.setConfirmChannelSwitchWhenOccupied(enabled)
+    }
     fun setConfirmDisconnect(enabled: Boolean) = viewModelScope.launch { appPreferences.setConfirmDisconnect(enabled) }
     fun setKeepScreenOnWhenStreaming(enabled: Boolean) = viewModelScope.launch {
         appPreferences.setKeepScreenOnWhenStreaming(enabled)

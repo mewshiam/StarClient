@@ -107,6 +107,7 @@ fun SettingsScreen(
     onSuppressionModeChanged: (SuppressionMode) -> Unit,
     onPttHapticChanged: (Boolean) -> Unit,
     onSingleTapJoinChanged: (Boolean) -> Unit,
+    onConfirmChannelSwitchChanged: (Boolean) -> Unit,
     onConfirmDisconnectChanged: (Boolean) -> Unit,
     onKeepScreenOnChanged: (Boolean) -> Unit,
     onDefaultStreamPresetChanged: (StreamPreset) -> Unit,
@@ -317,6 +318,13 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.settings_single_tap_join_desc),
                     checked = preferences.singleTapJoinChannel,
                     onCheckedChange = onSingleTapJoinChanged,
+                )
+                HorizontalDivider(color = starColors.borderSubtle.copy(alpha = 0.6f))
+                SettingsSwitchItem(
+                    title = stringResource(R.string.settings_confirm_channel_switch),
+                    subtitle = stringResource(R.string.settings_confirm_channel_switch_desc),
+                    checked = preferences.confirmChannelSwitchWhenOccupied,
+                    onCheckedChange = onConfirmChannelSwitchChanged,
                 )
                 HorizontalDivider(color = starColors.borderSubtle.copy(alpha = 0.6f))
                 SettingsSwitchItem(

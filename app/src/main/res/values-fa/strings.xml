@@ -310,4 +310,12 @@
     <string name="settings_overlay_ptt_button">دکمه شناور PTT</string>
     <string name="settings_overlay_ptt_button_desc">نمایش دکمه نگه داشتن برای صحبت کنار حباب در حالت PTT</string>
     <string name="settings_overlay_opacity">شفافیت حباب شناور</string>
+    <string name="action_more">گزینه‌های بیشتر</string>
+    <string name="settings_confirm_channel_switch">تایید تغییر کانال در تماس صوتی</string>
+    <string name="settings_confirm_channel_switch_desc">هنگام حضور دیگران در کانال فعلی، پیش از تغییر کانال سوال شود</string>
+    <string name="channel_switch_confirm_title">تغییر کانال؟</string>
+    <string name="channel_switch_confirm_body_one">%1$s در حال حاضر با شما در کانال صوتی است. به %2$s منتقل شوید؟</string>
+    <string name="channel_switch_confirm_body_many">%1$d نفر دیگر در حال حاضر با شما در کانال صوتی هستند. به %2$s منتقل شوید؟</string>
+    <string name="channel_switch_confirm_body_fallback">به %1$s منتقل شوید؟</string>
+    <string name="channel_switch_confirm_action">تغییر کانال</string>
 </resources>

@@ -61,7 +61,12 @@ internal class VoiceOverlayController(
     private var isShowing = false
     private var isExpanded = false
     private var isDraggingBubble = false
+    private var isBubbleTouchActive = false
     private var isPttHeldFromOverlay = false
+    private var isRendering = false
+    private var renderScheduled = false
+    private var forceNextRender = false
+    private var lastRenderKey: OverlayRenderKey? = null
     private var lastState: TeamSpeakServiceState = TeamSpeakServiceState()
     private var showPttButton = true
     private var overlayOpacity = 0.92f
@@ -87,8 +92,22 @@ internal class VoiceOverlayController(
             if (!isShowing) {
                 showInternal()
             }
-            if (!isDraggingBubble && !isPttHeldFromOverlay) {
-                renderState()
+            scheduleRender(force = false)
+        }
+    }
+
+    private fun scheduleRender(force: Boolean = false) {
+        if (force) {
+            forceNextRender = true
+        }
+        if (renderScheduled) return
+        renderScheduled = true
+        mainHandler.post {
+            renderScheduled = false
+            val forced = forceNextRender
+            forceNextRender = false
+            if (isShowing && !isDraggingBubble && !isBubbleTouchActive && !isPttHeldFromOverlay) {
+                renderState(forced)
             }
         }
     }
@@ -189,6 +208,10 @@ internal class VoiceOverlayController(
         dismissParams = null
         dismissBadge = null
         isDraggingBubble = false
+        isBubbleTouchActive = false
+        renderScheduled = false
+        forceNextRender = false
+        lastRenderKey = null
         isShowing = false
         isExpanded = false
     }
@@ -200,10 +223,10 @@ internal class VoiceOverlayController(
         }
     }
 
-    private fun renderState() {
+    private fun renderState(force: Boolean = false) {
+        if (isRendering || !isShowing) return
         val container = mainView ?: return
         val params = mainParams ?: return
-        container.removeAllViews()
 
         val state = lastState
         val participants = selectOverlayParticipants(
@@ -212,31 +235,66 @@ internal class VoiceOverlayController(
             isSelfSpeaking = state.isSelfSpeaking,
         )
         val alphaByte = overlayAlphaByte(overlayOpacity)
+        val currentChannel = state.snapshot.channels.firstOrNull { it.id == state.snapshot.currentChannelId }
+        val channelTitle = currentChannel?.let {
+            parseChannelSpacer(it.name)?.text?.ifBlank { it.name } ?: it.name
+        } ?: state.displayServerName.ifBlank { appContext.getString(R.string.app_name) }
+        val activeRoute = state.audioRouting.selectedRoute
+        val renderKey = buildOverlayRenderKey(
+            isExpanded = isExpanded,
+            channelTitle = channelTitle,
+            pingMs = state.diagnostics.pingMs,
+            participants = participants,
+            microphoneMode = state.microphoneMode,
+            playbackMuted = state.playbackMuted,
+            isSelfSpeaking = state.isSelfSpeaking,
+            audioRouteId = activeRoute.id,
+            audioRouteKind = activeRoute.kind,
+            audioRouteLabel = activeRoute.label,
+            showPttButton = showPttButton,
+            alphaByte = alphaByte,
+        )
+        if (!force && renderKey == lastRenderKey && container.childCount > 0) {
+            return
+        }
 
-        if (isExpanded) {
-            releasePttIfHeld()
-            dismissView?.visibility = View.GONE
-            container.addView(buildExpandedCard(state, participants, alphaByte))
-            val (screenW, screenH) = screenDimensions()
-            val cardW = dp(276).coerceAtMost((screenW * 0.88f).roundToInt())
-            val estCardH = dp(280)
-            val clamped = clampWindowPosition(
-                x = params.x,
-                y = params.y,
-                viewWidthPx = cardW,
-                viewHeightPx = estCardH,
-                screenWidthPx = screenW,
-                screenHeightPx = screenH,
-                minX = dp(8),
-                minY = dp(32),
-                bottomMarginPx = dp(24),
-            )
-            params.x = clamped.first
-            params.y = clamped.second
-            runCatching { windowManager.updateViewLayout(container, params) }
-        } else {
-            val bubble = buildCollapsedBubble(state, participants, alphaByte)
-            container.addView(bubble)
+        isRendering = true
+        try {
+            lastRenderKey = renderKey
+            container.removeAllViews()
+
+            if (isExpanded) {
+                releasePttIfHeld()
+                dismissView?.visibility = View.GONE
+                container.addView(buildExpandedCard(state, channelTitle, participants, alphaByte))
+                val (screenW, screenH) = screenDimensions()
+                val cardW = dp(276).coerceAtMost((screenW * 0.88f).roundToInt())
+                val estCardH = dp(280)
+                val clamped = clampWindowPosition(
+                    x = params.x,
+                    y = params.y,
+                    viewWidthPx = cardW,
+                    viewHeightPx = estCardH,
+                    screenWidthPx = screenW,
+                    screenHeightPx = screenH,
+                    minX = dp(8),
+                    minY = dp(32),
+                    bottomMarginPx = dp(24),
+                )
+                params.x = clamped.first
+                params.y = clamped.second
+                if (container.isAttachedToWindow) {
+                    runCatching { windowManager.updateViewLayout(container, params) }
+                }
+            } else {
+                val bubble = buildCollapsedBubble(state, participants, alphaByte)
+                container.addView(bubble)
+                if (container.isAttachedToWindow) {
+                    runCatching { windowManager.updateViewLayout(container, params) }
+                }
+            }
+        } finally {
+            isRendering = false
         }
     }
 
@@ -360,7 +418,7 @@ internal class VoiceOverlayController(
                         if (isPttHeldFromOverlay) {
                             isPttHeldFromOverlay = false
                             callbacks.onPushToTalkChanged(false)
-                            renderState()
+                            scheduleRender(force = true)
                         }
                         true
                     }
@@ -386,6 +444,7 @@ internal class VoiceOverlayController(
 
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    isBubbleTouchActive = true
                     snapAnimator?.cancel()
                     downRawX = event.rawX
                     downRawY = event.rawY
@@ -419,7 +478,9 @@ internal class VoiceOverlayController(
                         )
                         params.x = clamped.first
                         params.y = clamped.second
-                        runCatching { windowManager.updateViewLayout(container, params) }
+                        if (container.isAttachedToWindow) {
+                            runCatching { windowManager.updateViewLayout(container, params) }
+                        }
 
                         val insideDismiss = isOverDismissZone(params, container, screenW, screenH)
                         updateDismissBadgeHighlight(insideDismiss)
@@ -427,7 +488,8 @@ internal class VoiceOverlayController(
                     true
                 }
 
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                MotionEvent.ACTION_UP -> {
+                    isBubbleTouchActive = false
                     isDraggingBubble = false
                     dismissView?.visibility = View.GONE
                     updateDismissBadgeHighlight(false)
@@ -435,18 +497,33 @@ internal class VoiceOverlayController(
                         lastBubbleX = params.x
                         lastBubbleY = params.y
                         isExpanded = true
-                        renderState()
-                    } else if (event.actionMasked == MotionEvent.ACTION_UP &&
-                        isOverDismissZone(params, container, screenW, screenH)
-                    ) {
+                        scheduleRender(force = true)
+                    } else if (isOverDismissZone(params, container, screenW, screenH)) {
                         callbacks.onDismissOverlay()
                     } else {
                         val w = container.width.coerceAtLeast(dp(52))
                         val targetX = snapToHorizontalEdge(params.x, w, screenW, dp(10))
                         lastBubbleY = params.y
                         animateSnapX(container, params, params.x, targetX)
-                        renderState()
+                        scheduleRender(force = true)
                     }
+                    true
+                }
+
+                MotionEvent.ACTION_CANCEL -> {
+                    isBubbleTouchActive = false
+                    val wasDragging = dragging
+                    dragging = false
+                    isDraggingBubble = false
+                    dismissView?.visibility = View.GONE
+                    updateDismissBadgeHighlight(false)
+                    if (wasDragging) {
+                        val w = container.width.coerceAtLeast(dp(52))
+                        val targetX = snapToHorizontalEdge(params.x, w, screenW, dp(10))
+                        lastBubbleY = params.y
+                        animateSnapX(container, params, params.x, targetX)
+                    }
+                    scheduleRender(force = false)
                     true
                 }
 
@@ -503,7 +580,9 @@ internal class VoiceOverlayController(
                 val cur = anim.animatedValue as Int
                 params.x = cur
                 lastBubbleX = cur
-                runCatching { windowManager.updateViewLayout(container, params) }
+                if (container.isAttachedToWindow) {
+                    runCatching { windowManager.updateViewLayout(container, params) }
+                }
             }
             start()
         }
@@ -512,6 +591,7 @@ internal class VoiceOverlayController(
     @SuppressLint("ClickableViewAccessibility")
     private fun buildExpandedCard(
         state: TeamSpeakServiceState,
+        channelTitle: String,
         participants: List<OverlayParticipantItem>,
         alphaByte: Int,
     ): View {
@@ -531,11 +611,6 @@ internal class VoiceOverlayController(
         }
 
         // Header
-        val currentChannel = state.snapshot.channels.firstOrNull { it.id == state.snapshot.currentChannelId }
-        val channelTitle = currentChannel?.let {
-            parseChannelSpacer(it.name)?.text?.ifBlank { it.name } ?: it.name
-        } ?: state.serverLabel ?: appContext.getString(R.string.app_name)
-
         val header = LinearLayout(appContext).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -591,7 +666,7 @@ internal class VoiceOverlayController(
                     params.x = lastBubbleX
                     params.y = lastBubbleY
                 }
-                renderState()
+                scheduleRender(force = true)
             },
         )
         card.addView(header)
@@ -667,7 +742,7 @@ internal class VoiceOverlayController(
                             if (isPttHeldFromOverlay) {
                                 isPttHeldFromOverlay = false
                                 callbacks.onPushToTalkChanged(false)
-                                renderState()
+                                scheduleRender(force = true)
                             }
                             true
                         }
@@ -842,13 +917,19 @@ internal class VoiceOverlayController(
     }
 
     private fun screenDimensions(): Pair<Int, Int> {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val bounds = windowManager.currentWindowMetrics.bounds
-            bounds.width() to bounds.height()
+        val metricsBounds = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            runCatching {
+                val bounds = windowManager.currentWindowMetrics.bounds
+                bounds.width() to bounds.height()
+            }.getOrNull()
         } else {
-            val metrics = appContext.resources.displayMetrics
-            metrics.widthPixels to metrics.heightPixels
+            null
         }
+        if (metricsBounds != null && metricsBounds.first > 0 && metricsBounds.second > 0) {
+            return metricsBounds
+        }
+        val metrics = appContext.resources.displayMetrics
+        return metrics.widthPixels to metrics.heightPixels
     }
 
     private fun dp(value: Int): Int =
